@@ -31,3 +31,10 @@ refactor-cleaner, doc-updater, silent-failure-hunter, performance-optimizer.
 
 ## Skills (`.claude/skills/`)
 python-patterns, python-testing
+
+## Робочий процес (погоджено з власником)
+
+- Спершу показати план; після схвалення (або правок) виконувати до кінця без повторних запитів дозволу:
+  гілки, коміти, PR, злиття, деплой функцій (`deploy-function.yml`) у Koloss10/Orbix і Koloss10/cryptoscreener.
+- Окремого підтвердження потребує лише відкриття або закриття ботів (Veles, біржі).
+- Межі з CLAUDE.md репозиторію Orbix (лише Demo/Testnet, ключі тільки через форми) діють завжди.

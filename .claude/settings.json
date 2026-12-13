@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api repos/Koloss10/Orbix/pulls *)",
+      "Bash(gh api -X PUT repos/Koloss10/Orbix/pulls/*/merge *)",
+      "Bash(gh api repos/Koloss10/Orbix/actions/workflows/deploy-function.yml/dispatches *)",
+      "Bash(gh api repos/Koloss10/cryptoscreener/pulls *)",
+      "Bash(gh api -X PUT repos/Koloss10/cryptoscreener/pulls/*/merge *)"
+    ]
+  }
+}
