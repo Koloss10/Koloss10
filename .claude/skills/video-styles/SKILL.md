@@ -12,4 +12,6 @@ Index of the "C++ 3D Styles" catalogue: https://cpp-3d-styles.petergostev.chatgp
 3. Look at the reference: `<site>/clips/<id>.mp4` (short clip) or `<site>/#<id>` (page with the full recipe).
 4. Rebuild the look with original models, characters and story. Take the palette, light, camera and movement as inspiration; do not copy a clip.
 
+For history videos also read `history-channels.md`: five proven channel styles with links and pacing.
+
 The site states no licence, so this folder holds only short facts (names, tags, palettes) and links, not its clips or source code.
