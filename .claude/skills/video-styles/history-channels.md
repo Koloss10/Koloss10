@@ -12,3 +12,13 @@ Borrow the approach, never the characters, footage or exact designs.
 | Clean tactical map | The Operations Room: https://www.youtube.com/watch?v=zxRgfBXn6Mg | 14M views | Topographic map, black unit silhouettes, slow pans, archive photos in insets | 6-8 s a shot |
 
 Shared by the strong ones: the map is the main stage, something moves in every shot, armies have fixed colours, and the first seconds show the conflict rather than a title card.
+
+## Эпичная История (checked 24 Dec 2026)
+
+https://www.youtube.com/@ЭпичнаяИстория , 1.28M subscribers, 112 videos. Notes come from frame sheets of four videos and three covers of its shorts; the videos were not watched with sound.
+
+- Map: light grey relief of Europe, flat blue and red countries, dark edges, soft clouds, thin serif country names.
+- Commanders: large cut-out figures from period portraits at the side of the map, name on a parchment plate.
+- Armies on maps: small hanging banners with a portrait and a name, white hand-drawn arrows and rings.
+- Between maps: period paintings filling the frame with a slow zoom; quotes in white serif text on a darkened painting; army lists on parchment.
+- Shorts: a painting or map fills the whole vertical frame, one very large white heading (name, place, year), hardly any small text. Best known short: 7.7M views.

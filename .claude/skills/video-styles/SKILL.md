@@ -14,4 +14,6 @@ Index of the "C++ 3D Styles" catalogue: https://cpp-3d-styles.petergostev.chatgp
 
 For history videos also read `history-channels.md`: five proven channel styles with links and pacing.
 
+Saved styles of our own films: `epic-maps/README.md` (map of Europe, corps on roads, 3D battle with falling troop numbers).
+
 The site states no licence, so this folder holds only short facts (names, tags, palettes) and links, not its clips or source code.
