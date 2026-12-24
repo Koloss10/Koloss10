@@ -22,3 +22,34 @@ https://www.youtube.com/@ЭпичнаяИстория , 1.28M subscribers, 112 v
 - Armies on maps: small hanging banners with a portrait and a name, white hand-drawn arrows and rings.
 - Between maps: period paintings filling the frame with a slow zoom; quotes in white serif text on a darkened painting; army lists on parchment.
 - Shorts: a painting or map fills the whole vertical frame, one very large white heading (name, place, year), hardly any small text. Best known short: 7.7M views.
+
+## Баталії N (checked 24 Dec 2026)
+
+https://www.youtube.com/@battallia_N , in Ukrainian, Napoleonic wars only, videos of 11-31 minutes plus joined campaigns of 1.5-2.5 hours. Best known found: Egypt 1798-1799, 244K views. Notes come from frame sheets of two videos (Eylau, Austerlitz) and their covers, without sound.
+
+- One colour mood for the whole film, taken from the season: icy teal and white for Eylau, mustard and brown for Austerlitz.
+- Battle seen from straight above on a painted terrain with forests and rivers; very small units with green or red markers, small smoke puffs, the camera hardly moves.
+- Campaign map: old-paper Europe in patches of orange, green and violet, commanders as small busts standing on it, army sizes in heavy white digits (150 000 / 140 000 / 80 000), curved red arrows.
+- Between maps: period paintings with fog, snow or embers over them, tinted to the film's colour; name of the marshal in large letters.
+- Quotes and letters: gold or white handwriting on dark leather, a candle or parchment, with the author's name below.
+- Opening title: red cloth, golden eagles, letter N.
+- Covers: huge cut-out figure at one side, red arrows on cracked parchment or a painted battle, 1-2 words in very thick letters (cracked ice with embers, yellow with a black outline).
+
+## Країна. Історія українських земель (checked 24 Dec 2026)
+
+A Ukrainian documentary series rather than one channel; its parts are re-uploaded by several channels, for example https://www.youtube.com/watch?v=kpPbmb3S5hk (Cossacks, 1.8M views) and https://www.youtube.com/watch?v=ADSibOAg2xA (Kyiv). Notes come from frame sheets of these two, without sound.
+
+- Bright green 3D relief map of Ukraine with a tilted flying camera, dark rivers, white city names, yellow dotted letters along the lands of peoples and states, yellow glowing borders.
+- Marches drawn as thin fiery trails across the map.
+- The camera dives from the map to a 3D model of the place: fortress, Sich, town, river bank, then a battle with many small 3D figures, a ring of men, ships.
+- Date always on a small dark-red plate at the bottom centre ("1553-1554 рр", "988 р").
+- Between scenes: black and red smoke background with thin white lines, a small old portrait on top, name, years and 3-6 lines of centred white text; flames for tragic moments.
+- No live actors, everything is a map, a model or a text card.
+
+### Similar name: "Історія українських земель з 1000 по 2016 рік"
+
+https://www.youtube.com/watch?v=rcOfbm5PlWk by Daniel Bely, 8.9M views, 8 minutes. Flat map in soft pink, violet, orange and sand on a deep blue sea, wide-spaced capital names, year in the corner; borders change year by year, no speech seen in the frames, folk music. Very simple and very popular: a good model for a "borders by year" short.
+
+## How to use these
+
+Borrow the approach (camera, colour logic, order of scenes), never the footage, maps, logos or cover pictures. A short in the "Країна" way: green relief map, fiery trail, dive to a 3D fortress, date plate, red text card. A short in the "Баталії N" way: one colour mood, view from above, busts with army sizes, red arrows, painting with weather.
