@@ -7,5 +7,20 @@
       "Bash(gh api repos/Koloss10/cryptoscreener/pulls *)",
       "Bash(gh api -X PUT repos/Koloss10/cryptoscreener/pulls/*/merge *)"
     ]
-  }
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "context7@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "enabledMcpjsonServers": [
+    "playwright"
+  ]
 }
