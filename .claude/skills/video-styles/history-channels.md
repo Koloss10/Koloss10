@@ -46,6 +46,15 @@ A Ukrainian documentary series rather than one channel; its parts are re-uploade
 - Between scenes: black and red smoke background with thin white lines, a small old portrait on top, name, years and 3-6 lines of centred white text; flames for tragic moments.
 - No live actors, everything is a map, a model or a text card.
 
+More detail from the playlist the owner sent, https://www.youtube.com/playlist?list=PLNHlpbN2c0aQy8_QyJMFqV_VUTXboh8DN (18 films, 183 episodes according to its description; frames of "Козаки II" and "Галицько-Волинське князівство"). The credits on screen name the TV channel Inter and the studio "Бабич-дизайн", so there is no original YouTube channel to look for.
+
+- Order of a battle (Berestechko, 1651): title over flames -> armies compared as blocks of tiny soldiers on a white table, blue against dark red, big numbers below (150 000 / 100 000 + 30 000) -> green field map with regiments as small rectangles, one colour per side, rivers and camps -> date plates day by day, coloured trails for attacks, a yellow ring on the key place -> low camera on the 3D armies in evening light -> back to the map -> text card over flames with the result and losses -> one symbolic object (a hetman's mace).
+- Person card: pencil or old portrait in a thin frame, a red ribbon hanging under it with name and years; it appears over the map or the 3D scene. Two rulers side by side for a treaty.
+- Family tree: pencil portraits in red frames on a black and red wall, the camera slides from one to the next.
+- Mood comes from light: snow and pale blue for winter, orange dusk before a battle, moonlit night for secrets, smoke for defeat.
+- Voice: one calm narrator, about 125 words a minute, long sentences full of dates and numbers. For shorts keep the calm voice, but use short sentences.
+- What to improve in our version: smoother modern 3D, fewer words on cards, larger text for a phone.
+
 ### Similar name: "Історія українських земель з 1000 по 2016 рік"
 
 https://www.youtube.com/watch?v=rcOfbm5PlWk by Daniel Bely, 8.9M views, 8 minutes. Flat map in soft pink, violet, orange and sand on a deep blue sea, wide-spaced capital names, year in the corner; borders change year by year, no speech seen in the frames, folk music. Very simple and very popular: a good model for a "borders by year" short.
