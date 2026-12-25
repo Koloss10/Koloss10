@@ -1,0 +1,1 @@
+{"name":"crypto-screener-ui-smoke","private":true,"type":"module","description":"Real-UI smoke test (jsdom). Run: npm install && node ui_smoke.mjs","devDependencies":{"jsdom":"^24.0.0","react":"^18.2.0","react-dom":"^18.2.0","chart.js":"^4.4.1"}}

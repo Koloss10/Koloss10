@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { planExecution } from './execution_planner.mjs';
+import { simulateOrderLifecycle } from './order_lifecycle.mjs';
+const rule=v=>({venue:v,qtyStep:.01,minQty:.01,minNotional:5,maxOrderQty:2,maxOrders:50,priceTick:.01});
+const cheap={asks:[[100,5],[100.03,5],[100.06,500]],bids:[[99.9,500]]}, rich={bids:[[100.9,500],[100.8,500]],asks:[[101,500]]};
+const c={targetNotional:1500,maxSlippagePct:.08,driftBpsPerSlice:3};
+const A=planExecution({...c,buySide:'A',books:{a:cheap,b:rich},ruleA:rule('A'),ruleB:rule('B')});
+const B=planExecution({...c,buySide:'B',books:{a:rich,b:cheap},ruleA:rule('A'),ruleB:rule('B')});
+assert.equal(B.status,A.status,'planner must be side-symmetric'); assert.equal(B.executableQty,A.executableQty);
+const book=[[100,5],[100.1,5],[100.3,50]];
+assert.equal(simulateOrderLifecycle({type:'IOC_LIMIT',side:'BUY',requestedQty:20,limitPrice:100.2,book}).filledQty,10,'IOC must not fill through limit');
+assert.equal(simulateOrderLifecycle({type:'FOK_LIMIT',side:'BUY',requestedQty:20,limitPrice:100.2,book}).status,'REJECTED','FOK needs full depth');
+assert.equal(simulateOrderLifecycle({type:'MARKET',side:'BUY',requestedQty:20,book,slippageBudgetPct:.15}).filledQty,10,'MARKET honours slippage budget');
+console.log('v59.6 regression: PASS');

@@ -1,0 +1,5 @@
+.env
+node_modules/
+server_start.log
+*.log
+*.tmp
