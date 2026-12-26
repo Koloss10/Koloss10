@@ -1,55 +1,54 @@
-# v60.1 = v59.14 (теми, логотип, splash, launcher) + виправлення й серверний бот з v60 — див. CHANGELOG_v60.md. Тести: `node run_all_qa.mjs` (`--fast` без 24-год симуляції, `--ui` — реальний UI-тест, потребує `cd tools/ui_smoke && npm install`).
+# Арбітражний скрінер (Crypto Screener) — v61.0
 
-## v59.14 changes
-- Variant 7 logo rail with selected ChartLink logo.
-- Variant 10 premium startup splash.
-- Direct HTML opened by file:// now declares UTF-8 to prevent Ukrainian mojibake.
-- Starter/server build id advanced to v59.14 so old servers are rejected.
+Шукає різницю цін між біржами Binance, Bybit, OKX, Bitget і Gate (спот↔спот, ф'ючерси↔ф'ючерси, ф'ючерси↔спот, фандинг, базис) і має **паперового** бота, який відкриває й закриває угоди лише на папері.
 
-# Crypto Screener v59.12 — Exchange Themes + Test Lab + Settings Fix
+**Справжніх ордерів немає**: адресу живої торгівлі заблоковано в коді, виведення й перекази не використовуються. Тест `qa_full_stress_v56` падає, якщо це блокування прибрати.
 
-## Запуск
-1. Розпакуйте архів у нову окрему папку.
-2. Запустіть `start.bat` подвійним кліком.
-3. Скрипт сам дочекається сервера, вибере вільний порт 8787–8797 і автоматично відкриє Screener.
-4. Якщо сервер уже запущений, `start.bat` просто відкриє існуючу сторінку без запуску другого процесу.
+## Запуск (Windows)
+1. Встановіть Node.js LTS (https://nodejs.org).
+2. Розпакуйте проєкт в окрему теку і двічі клацніть `start.bat`.
+3. Сторінка відкриється сама (порт 8787–8797). Якщо сервер уже працює, `start.bat` просто відкриє її ще раз.
 
-## Для звичайного користувача
-Основна навігація навмисно спрощена. Складні дослідницькі інструменти знаходяться у `Профіль → Лабораторія` або `Налаштування → Лабораторія`.
+Можна відкрити `crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html` і просто з диска, без сервера, але тоді не працюють бот, графіки OKX, Bitget і Gate та ШІ-помічник.
 
-У Bot використовуйте `Стандартні` налаштування та пресет агресивності. `Розширені` відкривають повний набір execution/risk/lifecycle параметрів.
+**ШІ-помічник (необов'язково):** скопіюйте `.env.example` у `.env` і впишіть свій ключ OpenAI. Файл `.env` лишається лише на вашому комп'ютері: `.gitignore` не дає завантажити його в GitHub.
 
-У Test Lab використовуйте `Стандартний` режим для одного-двох кліків. `Розширений` потрібен для детального stress-тесту.
+## Комісії
+- Таблиця базових комісій бірж (звичайний рівень, без VIP) — `FEE_TABLE` у `server.mjs`. На споті 0,10 % на ногу, на ф'ючерсах 0,05–0,06 %. Перевірено 26.12.2026 за сторінками комісій бірж.
+- Бот рахує комісію **на сервері сам**: число, яке надсилає сторінка, для рішень не використовується. Якщо воно не збігається з серверним, у діагностиці бота з'являється `FEE_CLIENT_MISMATCH`.
+- Власні ставки (VIP): Налаштування → «Реальне виконання Cross», окремо спот і ф'ючерси. Бот отримує їх разом зі своїми налаштуваннями; сервер не приймає ставок, менших за 0 або більших за 1 %.
+- Сторінка має копію таблиці для роботи без сервера. Тест `qa_fees_v61` вимагає, щоб обидві таблиці збігались.
 
-## Безпека
-v59 не виконує live trading. Live order endpoint жорстко заблокований. Withdraw/Transfer не використовуються.
+## Безпека сторінки
+- React і Chart.js лежать у теці `vendor/`: це незмінені офіційні збірки з npm (див. `vendor/README.md`). Чужі сервери (CDN) не використовуються.
+- Правила безпеки (CSP): сторінка може виконувати лише свій код і звертатися лише до бірж зі списку, Telegram і локального сервера.
+  Після будь-якої правки скрипту в HTML виконайте `node tools/csp.mjs --write`, інакше браузер його не запустить (тест це перевіряє).
+- Графіки OKX, Bitget і Gate, які браузер не може взяти напряму, бере локальний сервер (`/api/public`), лише з публічних ринкових адрес цих бірж. Сторонніх посередників немає.
+- Локальний сервер приймає запити лише з `127.0.0.1` / `localhost`; інші сайти в браузері не можуть ним керувати.
 
-## QA
-Дивіться `QA_RESULTS_v59.md`, `QA_RESULTS_v59_2_LAB.md`, `QA_RESULTS_v59_11_THEMES.md`, `THEMES_v59_11.md` та `GLOBAL_UPGRADE_v59.md`. v59.12 містить попередні виправлення Wiki/Terminal white-screen guard, функціональні профілі Bot, виправлений Test Lab та fix білого екрана в Налаштуваннях (`accent is not defined`).
+## Тести
+```sh
+node run_all_qa.mjs          # усі тести, разом із 24-годинною симуляцією бота (~2 хв)
+node run_all_qa.mjs --fast   # без симуляції (~20 с)
+node run_all_qa.mjs --ui     # ще й тест інтерфейсу; спершу: cd tools/ui_smoke && npm install
+```
+Тести в `legacy_qa/` — від старих версій тем, вони вже не проходять і не запускаються.
 
-## v59.12 Test Lab
-Test Lab now works when the HTML is opened directly from disk (`file://`). It uses a deterministic local SYNTHETIC QA runner when server API is unavailable or no live snapshots exist, while still preferring live/server evidence when available.
+## Що варто знати
+- **Прибуток не доведено.** Симуляція перевіряє облік і правила бота, а не заробіток: у ній різниця цін за побудовою сходиться.
+- Не враховано переказ монет між біржами (комісія виведення, час) і затримки виконання. Для спотового арбітражу монети мають заздалегідь бути на обох біржах.
+- Ф'ючерси↔спот, де треба продати спот, вимагають позичити монету (маржа); цього не змодельовано.
+- Інтерфейс — один великий HTML-файл, сервер — один файл `server.mjs`. Перед великими змінами їх варто розділити на модулі.
 
-
-## v59.12 Exchange Themes
-
-Повернуті всі старі теми, які не були вказані для видалення: **Темна, Сіра, Термінал, Navy, Amber, Світла, Контраст, Океан**.
-
-Додані/уточнені пʼять exchange-inspired профілів: **Binance, KuCoin, HTX, Bitget, OKX**. Вони зроблені як палітри Crypto Screener, а не як копія біржового layout.
-
-- **Binance** — near-black / graphite, `#fcd535` yellow accent, green/red market status.
-- **KuCoin** — near-black canvas with green functional controls, tighter panels, and green-forward active states.
-- **HTX** — navy/blue-black canvas, mint/green primary actions, purple `#7A5CFF` active navigation/brand treatment, softer rounded panels.
-- **Bitget** — black/navy canvas, mint `#20E0A2` primary actions with cyan `#00F0FF` brand treatment, rounded airy controls and cyan/mint active gradient.
-- **OKX** — near-black monochrome trading-terminal style, white active control, minimal nav treatment, restrained green/red market states.
-
-**Автотема:** темна системна схема → **Binance**, світла системна схема → **Світла**.
-
-Старі `localStorage`-ключі підтримуються: якщо збережена тема існує в наборі тем — вона залишається; невідоме значення безпечно переходить у `auto`.
-
-
-**Швидкий вибір:** у верхній панелі головного екрана додано селектор теми з групами **Біржі** та **Мої теми**, щоб біржові теми були видимі одразу після запуску.
-
-
-## v59.12 Signature Themes
-The theme system now includes five exchange-inspired skins under original names: Midnight Gold, Emerald Ledger, Navy Prism, Aqua Circuit, Mono Edge. Legacy themes remain available. Each skin defines a minimum readable font size, UI font stack, button geometry, icon language and themed navigation glyphs. `THEME_PREVIEW_v59_12.html` is included for side-by-side review. The launcher requires the exact v59.12 server and adds a build query to prevent stale server/browser theme versions from being reused.
+## Структура
+| Що | Де |
+|---|---|
+| Сторінка (інтерфейс) | `crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html` |
+| Локальний сервер і паперовий бот | `server.mjs` |
+| Планувальник виконання, ордери, адаптери бірж | `execution_planner.mjs`, `order_lifecycle.mjs`, `exchange_adapters.mjs` |
+| Запуск | `start.bat`, `launcher.mjs` |
+| Бібліотеки | `vendor/` |
+| Правила безпеки сторінки | `tools/csp.mjs` |
+| Тест інтерфейсу | `tools/ui_smoke/` |
+| Історія змін | `CHANGELOG.md` |
+| Старі звіти й описи тем | `docs/history/` |

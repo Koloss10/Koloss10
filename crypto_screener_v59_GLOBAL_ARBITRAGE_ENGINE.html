@@ -2,6 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C2dQZZuMZJ+AjFYBpR1mYrmHNJvKGmAF/LsnaYMbZmI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Crypto Screener — Global Arbitrage Engine</title>
@@ -156,9 +157,9 @@
 
 </style>
 <div id="root" style="padding:4px;font-family:var(--font-mono,monospace)"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/chart.umd.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════════
    ⬡ CRYPTO SCREENER PRO v59.10 · GLOBAL ARBITRAGE ENGINE
@@ -180,7 +181,7 @@
 const {useState,useEffect,useCallback,useRef,useMemo}=React;
 const ce=React.createElement;
 const SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','LINKUSDT','DOTUSDT','NEARUSDT','LTCUSDT','UNIUSDT','INJUSDT','SUIUSDT'];
-const APP_VERSION="v60.2 GLOBAL ARBITRAGE ENGINE · BOT DIAGNOSTICS",TICK_DEFAULT=15000,OI_TICK=60000,MH=60,TOP_N=20,REAL_EXEC_POOL=75,ENTRY_BUF=5*60*1000,SANITY_PCT=2,MAX_WINS=10,CROSS_PRICE_SANITY_PCT=10;
+const APP_VERSION="v61.0 GLOBAL ARBITRAGE ENGINE · SERVER FEES",TICK_DEFAULT=15000,OI_TICK=60000,MH=60,TOP_N=20,REAL_EXEC_POOL=75,ENTRY_BUF=5*60*1000,SANITY_PCT=2,MAX_WINS=10,CROSS_PRICE_SANITY_PCT=10;
 const BNF={mk:0.02,tk:0.05,maker:0.02,taker:0.05},BBF={mk:0.01,tk:0.06,maker:0.01,taker:0.06};
 const TH={
   // Exchange-inspired skins: each profile changes typography, minimum UI size, geometry,
@@ -347,9 +348,17 @@ const CROSS_VENUES={
   bitget:{id:'bitget',name:'Bitget',short:'BG',icon:'🟦',fut:'fut',spot:'spot'},
   gate:{id:'gate',name:'Gate',short:'GT',icon:'🟢',fut:'fut',spot:'spot'}
 };
-const CROSS_FEES={binance:.05,bybit:.055,okx:.05,bitget:.06,gate:.05};
-const DEF_CROSS_FEES={binance:{maker:.02,taker:.05},bybit:{maker:.02,taker:.055},okx:{maker:.02,taker:.05},bitget:{maker:.02,taker:.06},gate:{maker:.015,taker:.05}};
-const crossFeePct=(settings,venue)=>{const f=settings?.crossFees?.[venue];return +(f?.[settings?.crossFeeType||'taker'] ?? CROSS_FEES[venue] ?? 0);};
+// Базові комісії бірж, % на одну ногу. Та сама таблиця — FEE_TABLE у server.mjs (тест qa_fees_v61 звіряє).
+const FEE_TABLE={"binance":{"spot":{"maker":0.1,"taker":0.1},"futures":{"maker":0.02,"taker":0.05}},"bybit":{"spot":{"maker":0.1,"taker":0.1},"futures":{"maker":0.02,"taker":0.055}},"okx":{"spot":{"maker":0.08,"taker":0.1},"futures":{"maker":0.02,"taker":0.05}},"bitget":{"spot":{"maker":0.1,"taker":0.1},"futures":{"maker":0.02,"taker":0.06}},"gate":{"spot":{"maker":0.1,"taker":0.1},"futures":{"maker":0.02,"taker":0.05}}};
+let SERVER_FEE_TABLE=null; // з /api/fees, коли сторінку відкрито через start.bat
+const feeKindOf=k=>k==='spot'?'spot':'futures';
+const rowLegKinds=r=>{const t=String(r?.type||'');const d=t==='spot'?['spot','spot']:t==='futuresSpot'?['futures','spot']:['futures','futures'];const k=(q,f)=>q?.kind==='spot'?'spot':q?.kind==='fut'||q?.kind==='futures'?'futures':f;return [k(r?.a,d[0]),k(r?.b,d[1])];};
+const feeTablePct=(venue,kind,type='taker')=>+((SERVER_FEE_TABLE||FEE_TABLE)[venue]?.[feeKindOf(kind)]?.[type==='maker'?'maker':'taker']??0);
+// Власна ставка з Налаштувань (VIP тощо): crossFees[біржа][spot|futures][maker|taker]. Старий формат crossFees[біржа][taker] вважається ф'ючерсним.
+const crossFeeOverride=(settings,venue,kind,type)=>{const f=settings?.crossFees?.[venue];const v=Number(f?.[kind]?.[type]??(kind==='futures'?f?.[type]:undefined));return Number.isFinite(v)&&v>=0&&v<=1?v:null;};
+const crossFeePct=(settings,venue,kind='futures')=>{const k=feeKindOf(kind),t=settings?.crossFeeType==='maker'?'maker':'taker';return crossFeeOverride(settings,venue,k,t)??feeTablePct(venue,k,t);};
+const botFeeOverrides=settings=>{const out={};Object.keys(FEE_TABLE).forEach(v=>{const o={};['spot','futures'].forEach(k=>{const x=crossFeeOverride(settings,v,k,'taker');if(x!=null&&x!==FEE_TABLE[v][k].taker)o[k]=x;});if(Object.keys(o).length)out[v]=o;});return out;};
+(()=>{if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return;fetch(location.origin+'/api/fees').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.table&&typeof j.table==='object')SERVER_FEE_TABLE=j.table;}).catch(()=>{});})();
 const CROSS_VENUE_LIST=Object.values(CROSS_VENUES);
 let CROSS_FUND_CACHE={ts:0,map:{}};
 let CROSS_META_CACHE={ts:0,binance:{},bitget:{},okx:{}};
@@ -1351,7 +1360,7 @@ function calcPairFees(r,settings,feeT='taker'){
   const aId=r?.a?.venueId||venueIdFromRef(r?.buyVenue||r?.a?.venue||r?.longVenue);
   const bId=r?.b?.venueId||venueIdFromRef(r?.sellVenue||r?.b?.venue||r?.shortVenue);
   if(aId||bId){
-    return {a:crossFeePct(local,aId),b:crossFeePct(local,bId),source:'cross'};
+    const [kA,kB]=rowLegKinds(r);return {a:crossFeePct(local,aId,kA),b:crossFeePct(local,bId,kB),source:'cross'};
   }
   return {a:BNF[feeT]||0,b:BBF[feeT]||0,source:'legacy'};
 }
@@ -1756,8 +1765,9 @@ function SettingsTab({settings,setSettings,theme,setTheme,fs,setFs,T,sysDark,wl,
       )),
       Card('⚡ Реальне виконання Cross',ce('div',null,
         ce('label',{style:{display:'flex',alignItems:'center',gap:'6px',fontSize:'11px',color:T.text,marginBottom:'7px'}},'Тип комісії',Sel(settings.crossFeeType,v=>up({crossFeeType:v}),[['taker','Taker'],['maker','Maker']])),
-        ce('div',{style:{fontSize:'10px',color:T.mt,marginBottom:'5px'}},'Комісія біржі, % на одну ногу:'),
-        Object.keys(CROSS_VENUES).map(v=>ce('label',{key:v,style:{display:'flex',alignItems:'center',justifyContent:'space-between',fontSize:'10px',color:T.mt,marginBottom:'4px'}},CROSS_VENUES[v].name,Num(settings.crossFees?.[v]?.[settings.crossFeeType||'taker']??CROSS_FEES[v],x=>up({crossFees:{...(settings.crossFees||{}),[v]:{...(settings.crossFees?.[v]||{}),[settings.crossFeeType||'taker']:x}}}),.001,'68px'))),
+        ce('div',{style:{fontSize:'10px',color:T.mt,marginBottom:'5px'}},'Комісія біржі, % на одну ногу (спот · ф\'ючерси). Спершу стоять базові ставки бірж; змініть, якщо маєте VIP. Бот рахує за тейкером.'),
+        Object.keys(CROSS_VENUES).map(v=>{const t=settings.crossFeeType==='maker'?'maker':'taker';const setFee=(k,x)=>up({crossFees:{...(settings.crossFees||{}),[v]:{...(settings.crossFees?.[v]||{}),[k]:{...(settings.crossFees?.[v]?.[k]||{}),[t]:x}}}});
+          return ce('label',{key:v,style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'4px',fontSize:'10px',color:T.mt,marginBottom:'4px'}},CROSS_VENUES[v].name,ce('span',{style:{display:'flex',gap:'4px'}},Num(crossFeePct(settings,v,'spot'),x=>setFee('spot',x),.001,'60px'),Num(crossFeePct(settings,v,'futures'),x=>setFee('futures',x),.001,'60px')));}),
         ce('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginTop:6}},
           ce('label',{style:{fontSize:10,color:T.mt}},'Cross refresh ms',Num(settings.crossRefreshMs,v=>up({crossRefreshMs:clamp(v,3000,60000)}),1000,'78px')),
           ce('label',{style:{fontSize:10,color:T.mt}},'Пул перевірки',Num(settings.crossExecPool,v=>up({crossExecPool:clamp(v,10,100)}),5,'68px')),
@@ -1966,7 +1976,7 @@ const WIKI_ITEMS=[
  ['Replay','Запис snapshots ринку і коротких стаканів для повторного прогону без надсилання ордерів.'],
  ['Backtest','Модельований прогін Replay-сесії: ENTER при EXECUTABLE, EXIT коли opportunity перестає бути executable / snapshot-серія закінчується. PnL умовний і не є фактичним виконанням.'],
  ['NO BOOK / NO DEPTH / REJECT','Діагностичні стани виконання. Причина показується окремо, щоб було видно, яка умова заблокувала opportunity.'],
- ['Cross-Exchange Fee','Комісія береться для фактичних venue A/B із Налаштувань crossFees; це важливо для Spot/Spot, Futures/Futures, Futures/Spot і Basis.']
+ ['Cross-Exchange Fee','Комісія береться з таблиці бірж окремо для споту й ф\'ючерсів (або з вашої ставки в Налаштуваннях). Бот рахує її на сервері сам і не довіряє числу зі сторінки.']
 ];
 
 
@@ -2367,8 +2377,8 @@ function crossVenueKlineUrl(q,interval='1m',limit=90){
   return null;
 }
 // Some exchange REST endpoints do not expose the same browser CORS policy as Binance/Bybit.
-// The chart therefore tries the exchange directly first, then a CORS relay only for public
-// chart data. No API keys or private data are ever sent through the relay.
+// The chart tries the exchange directly first, then the local server (start.bat), which fetches
+// the same public URL itself. Third-party relays are not used: they could see or alter prices.
 async function crossChartGetJSON(q,url){
   const urls=[url];
   // Gate has two documented live REST hosts for futures. Try both before using a relay.
@@ -2387,15 +2397,12 @@ async function crossChartGetJSON(q,url){
     try{return await jget(u,10000);}catch(e){if(!firstErr)firstErr=e;lastErr=e;}
   }
   if(q?.venueId==='binance'||q?.venueId==='bybit')throw firstErr||lastErr;
-  const relays=[];
+  const local=typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  if(!local)throw new Error((firstErr?.message||'API')+'; для графіка цієї біржі запустіть start.bat');
   for(const u of [...new Set(urls)]){
-    relays.push('https://corsproxy.io/?url='+encodeURIComponent(u));
-    relays.push('https://api.allorigins.win/raw?url='+encodeURIComponent(u));
+    try{return await jget(location.origin+'/api/public?url='+encodeURIComponent(u),12000);}catch(e){lastErr=e;}
   }
-  for(const relay of relays){
-    try{return await jget(relay,12000);}catch(e){lastErr=e;}
-  }
-  throw new Error((firstErr?.message||'API')+'; Gate/relay: '+(lastErr?.message||'failed'));
+  throw new Error((firstErr?.message||'API')+'; локальний сервер: '+(lastErr?.message||'failed'));
 }
 function normCrossTs(t){
   t=+t||0;
@@ -2510,7 +2517,7 @@ function CrossExecutionPanel({r,T,settings}){
     if(!long||!short){setState({loading:false,error:'Не вдалося визначити ноги'});return;}
     Promise.all([fetchCrossBookSmart(long,settings),fetchCrossBookSmart(short,settings)]).then(([lb,sb])=>{
       if(dead)return;const L=analyzeBook(lb,notional,maxSlip),S=analyzeBook(sb,notional,maxSlip);if(!L||!S)throw new Error('Немає стакана для однієї з ніг');
-      const buy=L.buyVwap||L.bestAsk,sell=S.sellVwap||S.bestBid;const gross=(sell/buy-1)*100,fee=crossFeePct(settings,long.venueId)+crossFeePct(settings,short.venueId),slip=(L.buySlip||0)+(S.sellSlip||0),net=gross-fee;
+      const buy=L.buyVwap||L.bestAsk,sell=S.sellVwap||S.bestBid;const gross=(sell/buy-1)*100,fee=(([kA,kB])=>crossFeePct(settings,long.venueId,long===r.a?kA:kB)+crossFeePct(settings,short.venueId,short===r.a?kA:kB))(rowLegKinds(r)),slip=(L.buySlip||0)+(S.sellSlip||0),net=gross-fee;
       setState({loading:false,L,S,gross,fee,slip,net,filled:Math.min(L.filled||notional,S.filled||notional)});
     }).catch(e=>{if(!dead)setState({loading:false,error:e.message||'Помилка стакана'});});
     return()=>{dead=true;};
@@ -2569,7 +2576,7 @@ async function validateCrossExecution(rows,settings){
     if(B.buyVwap&&A.sellVwap&&B.unfilledBuy<=1e-6&&A.unfilledSell<=1e-6)dirs.push({net:(A.sellVwap/B.buyVwap-1)*100,dir:`↑ ${r.b.venue} / ↓ ${r.a.venue}`,buy:B,sell:A});
     if(!dirs.length)return {...r,execState:'NO_DEPTH',execReason:'Недостатньо глибини для заданого notional',execNet:null,quoteTs,quoteAgeMs:quoteAge,bookAgeMs:bookAge,dataAgeMs:Math.max(quoteAge,bookAge)};
     const best=dirs.sort((x,y)=>y.net-x.net)[0];
-    const fee=crossFeePct(settings,r.a.venueId)+crossFeePct(settings,r.b.venueId);
+    const [kA,kB]=rowLegKinds(r);const fee=crossFeePct(settings,r.a.venueId,kA)+crossFeePct(settings,r.b.venueId,kB);
     const slip=(best.buy.buySlip||0)+(best.sell.sellSlip||0);
     const net=best.net-fee;
     const maxN=Math.min(best.buy.maxBuy||0,best.sell.maxSell||0);
@@ -2618,7 +2625,7 @@ function buildCrossRows(data,kind){
       for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){
         const p=crossPairPrice(arr[i],arr[j]);if(!p)continue;
         const va=arr[i],vb=arr[j];
-        rows.push({id:`${kind}:${base}:${va.venueId}:${vb.venueId}`,sym:base,full:base+'USDT',type:kind,a:va,b:vb,edge:p.edge,priceEdge:p.edge,netEdge:p.edge-(CROSS_FEES[va.venueId]||0)-(CROSS_FEES[vb.venueId]||0),longVenue:p.longVenue,shortVenue:p.shortVenue,buyVenue:p.buy,sellVenue:p.sell,dir:p.dir,volume:Math.max(va.volume||0,vb.volume||0),score:crossScore(Math.max(0,p.edge),Math.max(va.volume||0,vb.volume||0))});
+        rows.push({id:`${kind}:${base}:${va.venueId}:${vb.venueId}`,sym:base,full:base+'USDT',type:kind,a:va,b:vb,edge:p.edge,priceEdge:p.edge,netEdge:p.edge-feeTablePct(va.venueId,kind)-feeTablePct(vb.venueId,kind),longVenue:p.longVenue,shortVenue:p.shortVenue,buyVenue:p.buy,sellVenue:p.sell,dir:p.dir,volume:Math.max(va.volume||0,vb.volume||0),score:crossScore(Math.max(0,p.edge),Math.max(va.volume||0,vb.volume||0))});
       }
     }
   });
@@ -2634,7 +2641,7 @@ function buildCrossFuturesSpot(data){
     fs.forEach(f=>ss.forEach(s=>{if(f.venueId===s.venueId||!validQuote(f)||!validQuote(s)||!crossPriceCompatible(f,s))return;const vals=[];
       if(isFinite(f.bid)&&isFinite(s.ask)&&s.ask>0)vals.push({edge:(f.bid/s.ask-1)*100,longVenue:s.venue,shortVenue:f.venue,dir:`↑ ${s.venue} / ↓ ${f.venue}`});
       if(isFinite(s.bid)&&isFinite(f.ask)&&f.ask>0)vals.push({edge:(s.bid/f.ask-1)*100,longVenue:f.venue,shortVenue:s.venue,dir:`↑ ${f.venue} / ↓ ${s.venue}`});
-      if(!vals.length)return;const best=vals.sort((a,b)=>b.edge-a.edge)[0];rows.push({id:`fs:${base}:${f.venueId}:${s.venueId}`,sym:base,full:base+'USDT',type:'futuresSpot',a:f,b:s,edge:best.edge,fsEdge:best.edge,netEdge:best.edge-(CROSS_FEES[f.venueId]||0)-(CROSS_FEES[s.venueId]||0),longVenue:best.longVenue,shortVenue:best.shortVenue,dir:best.dir,volume:Math.max(f.volume||0,s.volume||0),score:crossScore(Math.max(0,best.edge),Math.max(f.volume||0,s.volume||0))});
+      if(!vals.length)return;const best=vals.sort((a,b)=>b.edge-a.edge)[0];rows.push({id:`fs:${base}:${f.venueId}:${s.venueId}`,sym:base,full:base+'USDT',type:'futuresSpot',a:f,b:s,edge:best.edge,fsEdge:best.edge,netEdge:best.edge-feeTablePct(f.venueId,'futures')-feeTablePct(s.venueId,'spot'),longVenue:best.longVenue,shortVenue:best.shortVenue,dir:best.dir,volume:Math.max(f.volume||0,s.volume||0),score:crossScore(Math.max(0,best.edge),Math.max(f.volume||0,s.volume||0))});
     }));
   });return rows.filter(r=>isFinite(r.edge)).sort((a,b)=>b.edge-a.edge).slice(0,TOP_N);
 }
@@ -2700,7 +2707,7 @@ function replayExecRow(row,snapshot,overrideSettings){
   if(aa.buyVwap&&bb.sellVwap)dirs.push({net:(bb.sellVwap/aa.buyVwap-1)*100,dir:`↑ ${row.a?.venue||row.longVenue||'A'} / ↓ ${row.b?.venue||row.shortVenue||'B'}`,buy:aa,sell:bb});
   if(bb.buyVwap&&aa.sellVwap)dirs.push({net:(aa.sellVwap/bb.buyVwap-1)*100,dir:`↑ ${row.b?.venue||row.longVenue||'B'} / ↓ ${row.a?.venue||row.shortVenue||'A'}`,buy:bb,sell:aa});
   if(!dirs.length)return {...row,replayState:'NO_DEPTH',replayReason:'Недостатньо глибини для заданого notional',replayNet:null};
-  const best=dirs.sort((x,y)=>y.net-x.net)[0],fee=crossFeePct(S,row.a?.venueId)+crossFeePct(S,row.b?.venueId),slip=(best.buy.buySlip||0)+(best.sell.sellSlip||0),net=best.net-fee;
+  const best=dirs.sort((x,y)=>y.net-x.net)[0],fee=(([kA,kB])=>crossFeePct(S,row.a?.venueId,kA)+crossFeePct(S,row.b?.venueId,kB))(rowLegKinds(row)),slip=(best.buy.buySlip||0)+(best.sell.sellSlip||0),net=best.net-fee;
   const age=Math.max((snapshot.ts||Date.now())-(A.ts||snapshot.ts||Date.now()),(snapshot.ts||Date.now())-(B.ts||snapshot.ts||Date.now())),maxN=Math.min(best.buy.maxBuy||0,best.sell.maxSell||0),reasons=[];
   if(maxN<notional)reasons.push(`depth ${maxN.toFixed(0)} < ${notional.toFixed(0)}`);
   if(slip>maxSlip*2)reasons.push(`slippage ${slip.toFixed(3)}% > ${(maxSlip*2).toFixed(3)}%`);
@@ -2979,7 +2986,7 @@ function BotLab({T,accent,settings,setSettings,crossRows,wl=[]}){
   const api=async(path,method='GET',body)=>{const r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.message||j.error||('HTTP '+r.status));return j;};
   const refresh=async()=>{try{const [st,co]=await Promise.all([api('/api/bot/state'),api('/api/bot/connections')]);setServer(st);setConn(co);}catch(e){setErr(e.message)}};
   useEffect(()=>{refresh();const iv=setInterval(refresh,2500);return()=>clearInterval(iv)},[]);
-  const syncConfig=async()=>{try{await api('/api/bot/config','POST',{config:bot});}catch(e){setErr(e.message)}};
+  const syncConfig=async()=>{try{await api('/api/bot/config','POST',{config:{...bot,feeOverrides:botFeeOverrides(settings)}});}catch(e){setErr(e.message)}};
   useEffect(()=>{syncConfig();},[JSON.stringify(bot)]);
   const control=async(action)=>{setBusy(true);setErr('');try{await syncConfig();const j=await api('/api/bot/'+action,'POST');setServer(j);patch({running:!!j.running});}catch(e){setErr(e.message)}finally{setBusy(false)}};
   const positions=server?.positions||[],open=positions.filter(x=>x.status==='OPEN'),closed=positions.filter(x=>x.status==='CLOSED');
@@ -3139,7 +3146,7 @@ function ArbEngineLab({T,accent,settings,setSettings,crossRows}){
   const [planner,setPlanner]=useState(null),[plannerBusy,setPlannerBusy]=useState(false),[plannerErr,setPlannerErr]=useState('');
   const [plannerCfg,setPlannerCfg]=useState({targetNotional:1000,maxSlippagePct:.2,driftBpsPerSlice:5,aStep:.001,bStep:.01,aMinQty:.001,bMinQty:.01,aMinNotional:5,bMinNotional:5,aMaxOrderQty:100,bMaxOrderQty:25,aMaxOrders:10,bMaxOrders:5});
   const api2=async(path,method='GET',body)=>{const r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.message||j.error||('HTTP '+r.status));return j;};
-  const run=async()=>{setBusy(true);setErr('');try{const fees={};Object.keys(CROSS_VENUES||{}).forEach(v=>{fees[v]=crossFeePct(settings,v)});const j=await api2('/api/lab/strategy-matrix','POST',{rows:crossRows,params:{profile,notional,capital,allocationPct:alloc,fastSlipPct:fastSlip,conservativeSlipPct:consSlip,latencyMs:latency,minNetPct:minNet,minPersistenceMs:minPersist,minPersistencePct:persistencePct,minDepthUsd:minDepth,maxAgeMs:PROFILE_UI[profile].maxAge,maxGrossSanityPct:PROFILE_UI[profile].maxGrossSanityPct,fees}});setResp(j)}catch(e){setErr(e.message||'Помилка engine')}finally{setBusy(false)}};
+  const run=async()=>{setBusy(true);setErr('');try{const fees={};Object.keys(CROSS_VENUES||{}).forEach(v=>{fees[v]={spot:crossFeePct(settings,v,'spot'),futures:crossFeePct(settings,v,'futures')}});const j=await api2('/api/lab/strategy-matrix','POST',{rows:crossRows,params:{profile,notional,capital,allocationPct:alloc,fastSlipPct:fastSlip,conservativeSlipPct:consSlip,latencyMs:latency,minNetPct:minNet,minPersistenceMs:minPersist,minPersistencePct:persistencePct,minDepthUsd:minDepth,maxAgeMs:PROFILE_UI[profile].maxAge,maxGrossSanityPct:PROFILE_UI[profile].maxGrossSanityPct,fees}});setResp(j)}catch(e){setErr(e.message||'Помилка engine')}finally{setBusy(false)}};
   const runPlanner=async()=>{setPlannerBusy(true);setPlannerErr('');try{const j=await api2('/api/qa/execution-plan','POST',{targetNotional:plannerCfg.targetNotional,maxSlippagePct:plannerCfg.maxSlippagePct,driftBpsPerSlice:plannerCfg.driftBpsPerSlice,buySide:'A',ruleA:{venue:'A',qtyStep:plannerCfg.aStep,minQty:plannerCfg.aMinQty,minNotional:plannerCfg.aMinNotional,maxOrderQty:plannerCfg.aMaxOrderQty,maxOrders:plannerCfg.aMaxOrders},ruleB:{venue:'B',qtyStep:plannerCfg.bStep,minQty:plannerCfg.bMinQty,minNotional:plannerCfg.bMinNotional,maxOrderQty:plannerCfg.bMaxOrderQty,maxOrders:plannerCfg.bMaxOrders},books:{a:{asks:[[100,5],[100.05,5],[100.10,10]],bids:[[99.95,10]]},b:{asks:[[100.40,10]],bids:[[100.25,2],[100.20,8],[100.10,10]]}}});setPlanner(j.plan)}catch(e){setPlannerErr(e.message||'Помилка planner')}finally{setPlannerBusy(false)}};
   const I=(v,cb,step=1)=>ce('input',{type:'number',value:v,min:0,step,onChange:e=>cb(Math.max(0,+e.target.value||0)),style:{width:'82px',fontSize:10,padding:'3px 5px',background:T.bg,color:T.text,border:`.5px solid ${T.bdr}`,borderRadius:4,fontFamily:'var(--font-mono)'}});
   const models=resp?.models||{};const top=(resp?.opportunities||[]).slice(0,20);const modelRows=['fast','depth','conservative','persistence','capacity','consensus'];const ml={fast:'FAST TOP',depth:'DEPTH VWAP',conservative:'CONSERVATIVE',persistence:'PERSISTENCE',capacity:'CAPACITY',consensus:'CONSENSUS'};
@@ -3837,7 +3844,7 @@ function App(){
     voiceOn:false,voiceLang:'uk-UA',uiLang:'uk',fontFamily:FONTS[0][0],
     compact:false,pauseHidden:true,hotkeys:true,
     tabColors:{...DEF_TAB_COLORS},
-    depthNotional:10000,maxSlip:0.1,liqFlag:true,crossFeeType:'taker',crossFees:{...DEF_CROSS_FEES},crossExecPool:REAL_EXEC_POOL,crossRefreshMs:10000,persistenceWindowMs:180000,decisionMinNet:0.05,decisionMaxAge:2000,
+    depthNotional:10000,maxSlip:0.1,liqFlag:true,crossFeeType:'taker',crossFees:{},crossExecPool:REAL_EXEC_POOL,crossRefreshMs:10000,persistenceWindowMs:180000,decisionMinNet:0.05,decisionMaxAge:2000,
     saveWins:true,proxWarn:80,
     keymap:{funding:'1',basis:'2',spot:'3',futures:'4',signals:'5',watch:'6',alerts:'7',refresh:'r'},
     mouseMap:{expand:'left',ctx:'right'},

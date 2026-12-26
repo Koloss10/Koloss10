@@ -8,8 +8,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
 const BASE_PORT = 8787;
 const MAX_PORT = 8797;
-const REQUIRED_VERSION = 'v60.2';
-const REQUIRED_BUILD = 'v60.2-20260921-bot-diagnostics';
+const REQUIRED_VERSION = 'v61.0';
+const REQUIRED_BUILD = 'v61.0-20261226-fees-csp';
 const LOG = join(__dirname, 'server_start.log');
 const serverFile = join(__dirname, 'server.mjs');
 const htmlFile = join(__dirname, 'crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html');
@@ -78,7 +78,7 @@ async function waitForHealth(port, ms=30000) {
 }
 
 println('===============================================');
-println('  Crypto Screener v60.2 - STARTER');
+println('  Crypto Screener v61.0 - STARTER');
 println('===============================================');
 println('');
 if (!existsSync(serverFile) || !existsSync(htmlFile)) {
