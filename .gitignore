@@ -4,3 +4,8 @@ server_start.log
 *.log
 *.tmp
 _site/
+
+# стан паперового бота й лабораторії (створює server.mjs)
+bot_state_v*.json
+lab_state_v*.json
+*.tmp.json
