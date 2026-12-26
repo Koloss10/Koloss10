@@ -6,5 +6,5 @@ for(const f of fs.readdirSync('.').filter(x=>/^qa_.*\.mjs$/.test(x)).sort()){
   const t=Date.now(),r=spawnSync('node',[f],{encoding:'utf8',timeout:280000});
   const ok=r.status===0;if(!ok)bad++;console.log(`${ok?'PASS':'FAIL'}  ${f.padEnd(38)} ${((Date.now()-t)/1000).toFixed(1)}s`);if(!ok)console.log((r.stderr||r.stdout).split('\n').slice(0,6).join('\n'));
 }
-if(process.argv.includes('--ui')){const t=Date.now(),r=spawnSync('node',['ui_smoke.mjs'],{cwd:'tools/ui_smoke',encoding:'utf8',timeout:290000});const ok=r.status===0;if(!ok)bad++;console.log(`${ok?'PASS':'FAIL'}  tools/ui_smoke (real UI in jsdom)     ${((Date.now()-t)/1000).toFixed(1)}s`);if(!ok)console.log((r.stdout+r.stderr).split('\n').slice(-8).join('\n'));}
+if(process.argv.includes('--ui'))for(const f of ['ui_smoke.mjs','auth_smoke.mjs']){const t=Date.now(),r=spawnSync('node',[f],{cwd:'tools/ui_smoke',encoding:'utf8',timeout:290000});const ok=r.status===0;if(!ok)bad++;console.log(`${ok?'PASS':'FAIL'}  tools/ui_smoke/${f.padEnd(22)}${((Date.now()-t)/1000).toFixed(1)}s`);if(!ok)console.log((r.stdout+r.stderr).split('\n').slice(-8).join('\n'));}
 console.log(bad?`\n${bad} FAILED`:'\nALL QA PASS');process.exit(bad?1:0);

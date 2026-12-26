@@ -17,7 +17,8 @@ export const CONNECT_HOSTS = [
   'https://www.okx.com', 'wss://ws.okx.com:8443',
   'https://api.bitget.com', 'wss://ws.bitget.com',
   'https://api.gateio.ws', 'https://fx-api.gateio.ws', 'https://api.gateeu.com', 'wss://api.gateio.ws', 'wss://fx-ws.gateio.ws',
-  'https://api.telegram.org',
+  'https://api.telegram.org', 'https://discord.com', 'https://discordapp.com',
+  'https://krmnaypaitruhqgaxkfw.supabase.co', // вхід в акаунт Okavo
   'http://127.0.0.1:*', 'http://localhost:*',
 ];
 

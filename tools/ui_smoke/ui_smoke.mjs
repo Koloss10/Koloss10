@@ -6,7 +6,7 @@ const FLAG=path.join(dir,'market.flag');fs.writeFileSync(FLAG,'dislocated');
 const srv=spawn('node',['--import',path.join(HERE,'mock_exchange.mjs'),'server.mjs'],{cwd:ROOT,env:{...process.env,PORT:String(PORT),CS_STATE_DIR:dir,CS_MOCK_FLAG:FLAG},stdio:['ignore','pipe','pipe']});let srvErr='';srv.stderr.on('data',d=>srvErr+=d);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 for(let i=0;i<60;i++){try{if((await fetch(B+'/api/health')).ok)break;}catch(_){}await sleep(100);}
-const NM=path.join(HERE,'node_modules');const LOCAL={'react.production.min.js':NM+'/react/umd/react.production.min.js','react-dom.production.min.js':NM+'/react-dom/umd/react-dom.production.min.js','chart.umd.js':NM+'/chart.js/dist/chart.umd.js'};
+const NM=path.join(HERE,'node_modules');const LOCAL={'react.production.min.js':NM+'/react/umd/react.production.min.js','react-dom.production.min.js':NM+'/react-dom/umd/react-dom.production.min.js','chart.umd.js':NM+'/chart.js/dist/chart.umd.js','vendor/supabase.js':path.join(HERE,'fake-supabase.js')}; // підставна база: тест уже «увійшов»
 class RL extends ResourceLoader{fetch(url,opts){const k=Object.keys(LOCAL).find(x=>url.endsWith(x));if(k)return Promise.resolve(fs.readFileSync(LOCAL[k]));if(url.startsWith('https://fonts.'))return Promise.resolve(Buffer.from(''));return super.fetch(url,opts);}}
 // ---- synthetic exchange data (30 symbols, two venues with a live spread)
 const SYMS=Array.from({length:30},(_,i)=>({s:'C'+i+'USDT',p:[0.5,3,25,180,2500,60000][i%6]*(1+i*.01)}));

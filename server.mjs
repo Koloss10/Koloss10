@@ -26,11 +26,12 @@ loadDotEnv();
 const PORT=Number(process.env.PORT||8787);
 const HOST=process.env.HOST||'127.0.0.1';
 const MODEL=process.env.OPENAI_MODEL||'gpt-5';
-const ENGINE_VERSION='v61.0 GLOBAL ARBITRAGE ENGINE · SERVER FEES';
-const BUILD_ID='v61.0-20261226-fees-csp';
+const ENGINE_VERSION='v62.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE';
+const BUILD_ID='v62.0-20261226-okavo-bridge';
 const TRANSCRIBE_MODEL=process.env.OPENAI_TRANSCRIBE_MODEL||'gpt-4o-mini-transcribe';
 const HTML_CANDIDATES=['crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html'];
-const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js']);
+const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js','supabase.js']);
+const APP_FILES=new Set(['okavo-auth.js']);
 const HTML=HTML_CANDIDATES.map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));
 if(!HTML) throw new Error('SCREENER_HTML_MISSING: '+HTML_CANDIDATES.join(', '));
 const STATE_DIR=process.env.CS_STATE_DIR||__dirname;
@@ -633,7 +634,7 @@ async function fetchJSON(url,timeoutMs=12000,retries=2){
   for(let attempt=0;attempt<=retries;attempt++){
     const ac=new AbortController(); const timer=setTimeout(()=>ac.abort(),timeoutMs);
     try{
-      const r=await fetch(url,{signal:ac.signal,headers:{'Accept':'application/json','User-Agent':'CryptoScreener/55'}});
+      const r=await fetch(url,{signal:ac.signal,headers:{'Accept':'application/json','User-Agent':'OkavoBridge/62'}});
       const text=await r.text();
       if(!r.ok){
         const transient=[408,425,429,500,502,503,504].includes(r.status);
@@ -833,7 +834,7 @@ function qaSelfTest(){
   return {ok:checks.every(x=>x.ok),version:ENGINE_VERSION,generatedAt:Date.now(),checks};
 }
 
-const SYSTEM=`Ти — AI Trading Copilot усередині Crypto Screener. Пояснюй дані скринера, роби арифметичні сценарії та risk/execution checklists без гарантій прибутку, прогнозів або команд купити/продати. Не вигадуй відсутні дані. Відповідай українською, коротко й структуровано. Для Futures↔Spot базово: N=C/(1+1/L), Spot=N, Futures margin=N/L; окремо попереджай про borrow/margin buffer для short Spot. EXEC — це статус моделі скринера, а не гарантія реального виконання. Voice-режим відповідає коротко й використовує вже відомі параметри діалогу.`;
+const SYSTEM=`Ти — AI Trading Copilot усередині Okavo Bridge. Пояснюй дані скринера, роби арифметичні сценарії та risk/execution checklists без гарантій прибутку, прогнозів або команд купити/продати. Не вигадуй відсутні дані. Відповідай українською, коротко й структуровано. Для Futures↔Spot базово: N=C/(1+1/L), Spot=N, Futures margin=N/L; окремо попереджай про borrow/margin buffer для short Spot. EXEC — це статус моделі скринера, а не гарантія реального виконання. Voice-режим відповідає коротко й використовує вже відомі параметри діалогу.`;
 
 const ALLOWED_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`,`[::1]:${PORT}`,`${HOST}:${PORT}`]);
 function requestGuard(req,res){
@@ -943,12 +944,12 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/qa/global-stress'&&req.method==='POST') return send(res,200,runGlobalStress(await readJson(req)));
     if(url.pathname==='/api/bot/paper-close'&&req.method==='POST') return send(res,200,paperClose(await readJson(req)));
     if(url.pathname==='/api/bot/live-order'&&req.method==='POST'&&!LIVE_ORDER_ENABLED) return jsonError(res,423,'LIVE_BLOCKED','Live exchange orders are blocked in PRE-LIVE QA. First complete permission/testnet/recovery gates.');
-    if(req.method==='GET'&&url.pathname.startsWith('/vendor/')){
-      // Лише файли бібліотек із теки vendor (без підтек і без '..').
-      const name=url.pathname.slice('/vendor/'.length);
-      if(!VENDOR_FILES.has(name))return jsonError(res,404,'NOT_FOUND','not_found');
+    if(req.method==='GET'&&(url.pathname.startsWith('/vendor/')||url.pathname.startsWith('/app/'))){
+      // Лише перелічені файли з тек vendor і app (без підтек і без '..').
+      const dir=url.pathname.startsWith('/app/')?'app':'vendor',name=url.pathname.slice(dir.length+2);
+      if(!(dir==='app'?APP_FILES:VENDOR_FILES).has(name))return jsonError(res,404,'NOT_FOUND','not_found');
       res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
-      return res.end(fs.readFileSync(path.join(__dirname,'vendor',name)));
+      return res.end(fs.readFileSync(path.join(__dirname,dir,name)));
     }
     if(req.method==='GET'&&(url.pathname==='/'||url.pathname.endsWith('.html'))){
       const file=url.pathname==='/'?HTML:path.join(__dirname,path.basename(url.pathname));
@@ -973,7 +974,7 @@ server.on('error',(err)=>{
   }
   process.exitCode=1;
 });
-if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Crypto Screener v61.0: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
+if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Okavo Bridge v62.0: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
 
 export {publicProxyTarget,FEE_TABLE,rowFeePct,legFeePct,botTick,paperOpen,paperClose,normalizeBotConfig,botSnapshot,botExitDecision,markExitGross,positionPnlPct,expectedPnlPct,rowExitCostPct,botEffective,BOT_DEFAULT_CONFIG,botTreasury,botOrderLedger,runRecoveryStress,runBotSettingsStress,runScreenerIntegrationStress,runGlobalStress,runStrategyMatrix,qaSelfTest,server,requiredBotCapital};
 export function __botTestReset(cfg={}){BOT={...BOT_DEFAULT,config:normalizeBotConfig({...BOT_DEFAULT_CONFIG,...cfg}),positions:[],fills:[],orders:[],cooldowns:{},events:[],stats:{consecLosses:0},pausedUntil:0};BOT.running=true;return BOT;}
