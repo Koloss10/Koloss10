@@ -26,12 +26,14 @@ loadDotEnv();
 const PORT=Number(process.env.PORT||8787);
 const HOST=process.env.HOST||'127.0.0.1';
 const MODEL=process.env.OPENAI_MODEL||'gpt-5';
-const ENGINE_VERSION='v62.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE';
-const BUILD_ID='v62.0-20261226-okavo-bridge';
+const ENGINE_VERSION='v63.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE';
+const BUILD_ID='v63.0-20261226-app-install';
 const TRANSCRIBE_MODEL=process.env.OPENAI_TRANSCRIBE_MODEL||'gpt-4o-mini-transcribe';
 const HTML_CANDIDATES=['crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html'];
 const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js','supabase.js']);
 const APP_FILES=new Set(['okavo-auth.js']);
+// опис програми й значки (встановлення як програми з браузера)
+const PWA_FILES=Object.freeze({'manifest.webmanifest':'application/manifest+json; charset=utf-8','icon.svg':'image/svg+xml','icon-192.png':'image/png','icon-512.png':'image/png'});
 const HTML=HTML_CANDIDATES.map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));
 if(!HTML) throw new Error('SCREENER_HTML_MISSING: '+HTML_CANDIDATES.join(', '));
 const STATE_DIR=process.env.CS_STATE_DIR||__dirname;
@@ -951,6 +953,11 @@ const server=http.createServer(async(req,res)=>{
       res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
       return res.end(fs.readFileSync(path.join(__dirname,dir,name)));
     }
+    if(req.method==='GET'&&Object.hasOwn(PWA_FILES,url.pathname.slice(1))){
+      const name=url.pathname.slice(1);
+      res.writeHead(200,{'Content-Type':PWA_FILES[name],'Cache-Control':'max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
+      return res.end(fs.readFileSync(path.join(__dirname,name)));
+    }
     if(req.method==='GET'&&(url.pathname==='/'||url.pathname.endsWith('.html'))){
       const file=url.pathname==='/'?HTML:path.join(__dirname,path.basename(url.pathname));
       if(file!==HTML)return jsonError(res,404,'NOT_FOUND','not_found');
@@ -974,7 +981,7 @@ server.on('error',(err)=>{
   }
   process.exitCode=1;
 });
-if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Okavo Bridge v62.0: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
+if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Okavo Bridge v63.0: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
 
 export {publicProxyTarget,FEE_TABLE,rowFeePct,legFeePct,botTick,paperOpen,paperClose,normalizeBotConfig,botSnapshot,botExitDecision,markExitGross,positionPnlPct,expectedPnlPct,rowExitCostPct,botEffective,BOT_DEFAULT_CONFIG,botTreasury,botOrderLedger,runRecoveryStress,runBotSettingsStress,runScreenerIntegrationStress,runGlobalStress,runStrategyMatrix,qaSelfTest,server,requiredBotCapital};
 export function __botTestReset(cfg={}){BOT={...BOT_DEFAULT,config:normalizeBotConfig({...BOT_DEFAULT_CONFIG,...cfg}),positions:[],fills:[],orders:[],cooldowns:{},events:[],stats:{consecLosses:0},pausedUntil:0};BOT.running=true;return BOT;}

@@ -35,6 +35,7 @@ export function buildPolicy(html) {
     `script-src 'self' ${hashes.join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    "manifest-src 'self'",
     "font-src 'self' data:",
     "media-src 'self' data: blob:",
     `connect-src 'self' ${CONNECT_HOSTS.join(' ')}`,
