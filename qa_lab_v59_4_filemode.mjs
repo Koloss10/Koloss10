@@ -5,7 +5,7 @@ import http from 'node:http';
 const html = fs.readFileSync('crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html','utf8');
 const checks=[]; const push=(name,ok,detail='')=>checks.push({name,ok:Boolean(ok),detail});
 push('version label', /v\d+(\.\d+)? GLOBAL ARBITRAGE ENGINE/.test(html));
-push('file-mode detection', /const isFileMode=location\.protocol==='file:'/.test(html));
+push('file-mode detection (no local server: from disk or online)', /const isFileMode=!LOCAL_SERVER;/.test(html)&&/const LOCAL_SERVER=typeof location!=='undefined'&&\/\^https\?:\$\/\.test\(location\.protocol\)/.test(html));
 push('local Lab state', /crypto_screener_lab_v59_4/.test(html));
 push('local synthetic runner', /const runLocal=payload=>/.test(html)&&/sourceMode:'SYNTHETIC_QA'/.test(html));
 push('no snapshot gate in runner', !/if\(!snaps\.length\)\{const c=await capture\(\)/.test(html));

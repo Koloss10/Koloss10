@@ -34,7 +34,7 @@ for (const [v, k] of Object.entries(PUBLISHED_TAKER)) {
 }
 
 // B) the page's own fee functions (taken out of the HTML and run in isolation)
-const feeJs = html.slice(html.indexOf('const FEE_TABLE='), html.indexOf('(()=>{if(typeof location', html.indexOf('const FEE_TABLE=')));
+const feeJs = html.slice(html.indexOf('const FEE_TABLE='), html.indexOf('(()=>{if(!LOCAL_SERVER)', html.indexOf('const FEE_TABLE=')));
 const ctx = vm.createContext({});
 vm.runInContext(`${feeJs};globalThis.F={crossFeePct,rowLegKinds,botFeeOverrides,feeTablePct};`, ctx);
 const F = ctx.F;

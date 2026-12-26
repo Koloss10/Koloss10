@@ -2,10 +2,15 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZFkOBUv53zjH0MoQvEt188D/M/MrN81mbRkEbVsfXo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DDHY5wvTt3xZNCiuc7vuOrbfSfNV+6IEXD6rfPBhgzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Okavo Bridge — арбітражний скрінер</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0D12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Okavo Bridge">
 </head>
 <body style="margin:0;background:#070b12;">
 <style id="csp-theme-system">
@@ -183,7 +188,9 @@
 const {useState,useEffect,useCallback,useRef,useMemo}=React;
 const ce=React.createElement;
 const SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','LINKUSDT','DOTUSDT','NEARUSDT','LTCUSDT','UNIUSDT','INJUSDT','SUIUSDT'];
-const APP_VERSION="v62.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE",TICK_DEFAULT=15000,OI_TICK=60000,MH=60,TOP_N=20,REAL_EXEC_POOL=75,ENTRY_BUF=5*60*1000,SANITY_PCT=2,MAX_WINS=10,CROSS_PRICE_SANITY_PCT=10;
+const APP_VERSION="v63.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE",TICK_DEFAULT=15000,OI_TICK=60000,MH=60,TOP_N=20,REAL_EXEC_POOL=75,ENTRY_BUF=5*60*1000,SANITY_PCT=2,MAX_WINS=10,CROSS_PRICE_SANITY_PCT=10;
+// локальний сервер (start.bat) є лише на цьому компʼютері; онлайн-версія (GitHub Pages) працює без нього
+const LOCAL_SERVER=typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const BNF={mk:0.02,tk:0.05,maker:0.02,taker:0.05},BBF={mk:0.01,tk:0.06,maker:0.01,taker:0.06};
 const TH={
   // Exchange-inspired skins: each profile changes typography, minimum UI size, geometry,
@@ -360,7 +367,7 @@ const feeTablePct=(venue,kind,type='taker')=>+((SERVER_FEE_TABLE||FEE_TABLE)[ven
 const crossFeeOverride=(settings,venue,kind,type)=>{const f=settings?.crossFees?.[venue];const v=Number(f?.[kind]?.[type]??(kind==='futures'?f?.[type]:undefined));return Number.isFinite(v)&&v>=0&&v<=1?v:null;};
 const crossFeePct=(settings,venue,kind='futures')=>{const k=feeKindOf(kind),t=settings?.crossFeeType==='maker'?'maker':'taker';return crossFeeOverride(settings,venue,k,t)??feeTablePct(venue,k,t);};
 const botFeeOverrides=settings=>{const out={};Object.keys(FEE_TABLE).forEach(v=>{const o={};['spot','futures'].forEach(k=>{const x=crossFeeOverride(settings,v,k,'taker');if(x!=null&&x!==FEE_TABLE[v][k].taker)o[k]=x;});if(Object.keys(o).length)out[v]=o;});return out;};
-(()=>{if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return;fetch(location.origin+'/api/fees').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.table&&typeof j.table==='object')SERVER_FEE_TABLE=j.table;}).catch(()=>{});})();
+(()=>{if(!LOCAL_SERVER)return;fetch(location.origin+'/api/fees').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.table&&typeof j.table==='object')SERVER_FEE_TABLE=j.table;}).catch(()=>{});})();
 const CROSS_VENUE_LIST=Object.values(CROSS_VENUES);
 let CROSS_FUND_CACHE={ts:0,map:{}};
 let CROSS_META_CACHE={ts:0,binance:{},bitget:{},okx:{}};
@@ -3234,7 +3241,7 @@ function LabTest({T,accent,settings,setSettings,crossRows,onRefresh}){
   const [latency,setLatency]=useState(350),[extraSlip,setExtraSlip]=useState(.05),[partial,setPartial]=useState(70),[reject,setReject]=useState(10),[hedgePenalty,setHedgePenalty]=useState(.15),[last,setLast]=useState(null);
   const [labMode,setLabMode]=useState(settings?.lab?.uiMode||'standard'),[refreshCapturePending,setRefreshCapturePending]=useState(false);
   const LOCAL_LAB_KEY='crypto_screener_lab_v59_4';
-  const isFileMode=location.protocol==='file:';
+  const isFileMode=!LOCAL_SERVER; // без локального сервера (з диска чи онлайн) лабораторія зберігає дані в браузері
   const emptyLocalLab=()=>({version:9,mode:'market-data-lab-local',startedAt:Date.now(),updatedAt:Date.now(),snapshots:[],runs:[],events:[],metrics:{totalRows:0,totalExec:0,avgExecNetPct:null,stateCounts:{},reasonCounts:{},snapshots:0},latest:null,local:true});
   const readLocalLab=()=>{try{const x=JSON.parse(localStorage.getItem(LOCAL_LAB_KEY)||'null');return x&&typeof x==='object'?{...emptyLocalLab(),...x}:emptyLocalLab()}catch(_){return emptyLocalLab()}};
   const writeLocalLab=x=>{const next={...x,updatedAt:Date.now(),latest:x.snapshots?.[x.snapshots.length-1]||x.latest||null};try{localStorage.setItem(LOCAL_LAB_KEY,JSON.stringify(next))}catch(_){ }return next};
@@ -4414,6 +4421,7 @@ function App(){
       })
     ),
     ce(WinBar,{wins,T,tabColors,onPatch:patchWin,onClose:closeWin,onCloseAll:()=>setWins([]),onArrange:arrange}),
+    !LOCAL_SERVER&&location.protocol!=='file:'&&ce('div',{role:'note',style:{fontSize:'11px',lineHeight:1.5,color:T.text,marginBottom:'7px',padding:'6px 10px',background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:'6px'}},'🌐 Онлайн-версія: скрінер, сигнали й сповіщення. Паперовий бот, Test Lab, графіки OKX, Bitget і Gate та ШІ-помічник працюють у версії для ПК (start.bat).'),
     err&&ce('div',{style:{color:T.neg,fontSize:'11px',marginBottom:'7px',padding:'5px 10px',background:'rgba(239,68,68,0.08)',borderRadius:'5px'}},err),
     view==='profile'?ce(ProfileView,{profile,setProfile,alConf,setAlConf,settings,setSettings,theme,setTheme,fs,setFs,T,accent,sysDark,wl,wins,onResetAll:resetAll,onOpenModule:(id)=>{setView('main');setTab(id);},onLogout:()=>{if(window.OkavoAuth)window.OkavoAuth.signOut();}}):
     load?ce('div',{style:{textAlign:'center',color:T.mt,padding:'40px',fontSize:'13px'}},'⬡ Підключення…'):
@@ -4429,7 +4437,9 @@ function App(){
       tab==='replay'&&ce(ReplayLab,{T,fs,accent,crossRows,settings,setSettings}),
       tab==='backtest'&&ce(BacktestLab,{T,fs,accent,settings}),
       tab==='risk'&&ce(RiskEngine,{T,accent,settings,setSettings}),
-      tab==='bot'&&ce(BotLab,{T,accent,settings,setSettings,crossRows,wl}),
+      tab==='bot'&&(LOCAL_SERVER?ce(BotLab,{T,accent,settings,setSettings,crossRows,wl}):ce('div',{role:'note',style:{background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:'10px',padding:'18px',fontSize:'12px',lineHeight:1.6,color:T.text}},
+        ce('div',{style:{fontSize:'14px',fontWeight:700,marginBottom:'6px'}},'🤖 Паперовий бот — у версії для ПК'),
+        'Бот працює на локальному сервері, який запускає start.bat на компʼютері. В онлайн-версії його немає, тому тут він не відкривається. Скрінер, сигнали й сповіщення працюють і тут.')),
       tab==='engine'&&ce(ArbEngineLab,{T,accent,settings,setSettings,crossRows}),
       tab==='lab'&&ce(LabTest,{T,accent,settings,setSettings,crossRows,onRefresh:async()=>{await Promise.all([fetchAll(),fetchOI(),fetchCross()]);}}),
       tab==='multi'&&ce('div',null,ce('div',{style:{fontSize:11,color:T.mt,marginBottom:7}},'🩺 Стан бірж, latency, доступність символу та джерело даних. Це діагностика, не приватний акаунт.'),ce(MultiExchange,{T,accent,universe,rows,crossRows})),
