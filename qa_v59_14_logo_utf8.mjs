@@ -8,8 +8,8 @@ const checks=[
  ['UTF-8 meta',html.includes('<meta charset="UTF-8">')&&html.includes('text/html; charset=UTF-8')],
  ['Variant 7 side rail',html.includes('csp-side-rail')&&html.includes('Профіль / Налаштування')],
  ['Variant 10 splash',html.includes('csp-splash-card')&&html.includes('Сканування ринків')],
- ['ChartLink logo',html.includes("strokeDasharray:'88 28'")&&html.includes('Crypto Screener logo')],
- ['v61.0 build',html.includes('v61.0 GLOBAL ARBITRAGE ENGINE · SERVER FEES')],
+ ['ChartLink logo',html.includes("strokeDasharray:'88 28'")&&html.includes('Okavo Bridge logo')],
+ ['v62.0 build',html.includes('v62.0 GLOBAL ARBITRAGE ENGINE · OKAVO BRIDGE')],
 ];
 let ok=0;for(const [n,p] of checks){console.log(`${p?'PASS':'FAIL'} · ${n}`);if(p)ok++;}
 console.log(`${ok}/${checks.length} PASS`);process.exit(ok===checks.length?0:1);

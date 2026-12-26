@@ -19,11 +19,11 @@ ok('settings exchange group',html.includes('Signature / біржові проф�
 ok('settings author group',html.includes('Авторські профілі'));
 ok('vector custom controls',html.includes('.csp-theme-vector .csp-app button'));
 ok('prism custom controls',html.includes('.csp-theme-prism .csp-app button'));
-ok('exact build identity in launcher',launcher.includes("REQUIRED_BUILD = 'v61.0-20261226-fees-csp'"));
-ok('exact build identity in server',server.includes("const BUILD_ID='v61.0-20261226-fees-csp'"));
+ok('exact build identity in launcher',launcher.includes("REQUIRED_BUILD = 'v62.0-20261226-okavo-bridge'"));
+ok('exact build identity in server',server.includes("const BUILD_ID='v62.0-20261226-okavo-bridge'"));
 ok('cache bust in launcher',launcher.includes('&cb=${Date.now()}'));
-ok('starter banner v61.0',start.includes('Crypto Screener v61.0 - STARTER'));
-ok('server banner v61.0',server.includes('Crypto Screener v61.0:'));
+ok('starter banner v62.0',start.includes('Okavo Bridge v62.0 - STARTER'));
+ok('server banner v62.0',server.includes('Okavo Bridge v62.0:'));
 const bad=checks.filter(c=>!c.ok);
-console.log(JSON.stringify({ok:bad.length===0,version:'v61.0',passed:checks.filter(c=>c.ok).length,total:checks.length,checks},null,2));
+console.log(JSON.stringify({ok:bad.length===0,version:'v62.0',passed:checks.filter(c=>c.ok).length,total:checks.length,checks},null,2));
 process.exitCode=bad.length?1:0;

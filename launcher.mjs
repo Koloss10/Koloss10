@@ -8,8 +8,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
 const BASE_PORT = 8787;
 const MAX_PORT = 8797;
-const REQUIRED_VERSION = 'v61.0';
-const REQUIRED_BUILD = 'v61.0-20261226-fees-csp';
+const REQUIRED_VERSION = 'v62.0';
+const REQUIRED_BUILD = 'v62.0-20261226-okavo-bridge';
 const LOG = join(__dirname, 'server_start.log');
 const serverFile = join(__dirname, 'server.mjs');
 const htmlFile = join(__dirname, 'crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html');
@@ -78,7 +78,7 @@ async function waitForHealth(port, ms=30000) {
 }
 
 println('===============================================');
-println('  Crypto Screener v61.0 - STARTER');
+println('  Okavo Bridge v62.0 - STARTER');
 println('===============================================');
 println('');
 if (!existsSync(serverFile) || !existsSync(htmlFile)) {
@@ -91,7 +91,7 @@ try {
   const selected = await pickPort();
   if (!selected) {
     println(`[ERROR] No usable port found in ${BASE_PORT}-${MAX_PORT}.`);
-    println('Close old Crypto Screener/Node windows and run start.bat again.');
+    println('Close old Okavo Bridge/Node windows and run start.bat again.');
     process.exit(3);
   }
   const url = `http://${HOST}:${selected.port}/?build=${encodeURIComponent(REQUIRED_VERSION)}&cb=${Date.now()}`;
@@ -111,7 +111,7 @@ try {
       process.exit(4);
     }
   }
-  println(`[OK] Crypto Screener is ready: ${url}`);
+  println(`[OK] Okavo Bridge is ready: ${url}`);
   println('[INFO] Opening the browser...');
   openBrowser(url);
   println('[OK] Done. You may close this starter window.');

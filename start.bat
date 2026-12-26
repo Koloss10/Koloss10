@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo.
 echo ===============================================
-echo   Crypto Screener v61.0 - STARTER
+echo   Okavo Bridge v62.0 - STARTER
 echo ===============================================
 echo.
 
