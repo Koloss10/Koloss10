@@ -26,10 +26,11 @@ loadDotEnv();
 const PORT=Number(process.env.PORT||8787);
 const HOST=process.env.HOST||'127.0.0.1';
 const MODEL=process.env.OPENAI_MODEL||'gpt-5';
-const ENGINE_VERSION='v60.2 GLOBAL ARBITRAGE ENGINE · BOT DIAGNOSTICS';
-const BUILD_ID='v60.2-20260921-bot-diagnostics';
+const ENGINE_VERSION='v61.0 GLOBAL ARBITRAGE ENGINE · SERVER FEES';
+const BUILD_ID='v61.0-20261226-fees-csp';
 const TRANSCRIBE_MODEL=process.env.OPENAI_TRANSCRIBE_MODEL||'gpt-4o-mini-transcribe';
 const HTML_CANDIDATES=['crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html'];
+const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js']);
 const HTML=HTML_CANDIDATES.map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));
 if(!HTML) throw new Error('SCREENER_HTML_MISSING: '+HTML_CANDIDATES.join(', '));
 const STATE_DIR=process.env.CS_STATE_DIR||__dirname;
@@ -120,14 +121,14 @@ function vwapFor(levels,notional){
   const filled=cost,avg=qty>0?cost/qty:null;
   return {avg,filled,maxNotional:filled,best:first,slipPct:avg&&first?Math.abs(avg/first-1)*100:null};
 }
-function feePctFromSettings(settings,id){const x=Number(settings?.crossFees?.[id]);return Number.isFinite(x)?x:(id==='bybit'?0.055:id==='bitget'?0.06:0.05);}
+function feePctFromSettings(settings,id,kind='futures'){const x=Number(settings?.crossFees?.[id]?.[kind]);return Number.isFinite(x)?x:(FEE_TABLE[botVenueId(id)]?.[kind]?.taker??0.05);}
 function replayEvidenceRow(row,snapshot,notional,maxSlip){
   const A=row.aBook,B=row.bBook; if(!A||!B||!A.bids?.length||!A.asks?.length||!B.bids?.length||!B.asks?.length)return {...row,execState:'NO_BOOK',execReason:'EVIDENCE_BOOK_MISSING'};
   const dirs=[]; const ab=vwapFor(A.asks,notional),bb=vwapFor(B.bids,notional),ba=vwapFor(B.asks,notional),as=vwapFor(A.bids,notional);
   if(ab.avg&&bb.avg)dirs.push({gross:(bb.avg/ab.avg-1)*100,buy:ab,sell:bb,dir:`↑ ${row.aVenue||row.longVenue||'A'} / ↓ ${row.bVenue||row.shortVenue||'B'}`});
   if(ba.avg&&as.avg)dirs.push({gross:(as.avg/ba.avg-1)*100,buy:ba,sell:as,dir:`↑ ${row.bVenue||row.shortVenue||'B'} / ↓ ${row.aVenue||row.longVenue||'A'}`});
   if(!dirs.length)return {...row,execState:'NO_DEPTH',execReason:'EVIDENCE_DEPTH_MISSING'};
-  const best=dirs.sort((a,b)=>b.gross-a.gross)[0]; const fee=feePctFromSettings(snapshot.settings,row.aVenueId)+feePctFromSettings(snapshot.settings,row.bVenueId); const slip=(best.buy.slipPct||0)+(best.sell.slipPct||0); const gross=best.gross, net=gross-fee; const maxN=Math.min(best.buy.maxNotional||0,best.sell.maxNotional||0); const quoteAge=Math.max((snapshot.ts||Date.now())-Number(row.aTs||snapshot.ts),(snapshot.ts||Date.now())-Number(row.bTs||snapshot.ts)); const bookAge=Math.max((snapshot.ts||Date.now())-Number(A.ts||snapshot.ts),(snapshot.ts||Date.now())-Number(B.ts||snapshot.ts)); const minAge=Number(snapshot.settings?.decisionMaxAge||2000),minNet=Number(snapshot.settings?.decisionMinNet||0.05); const reasons=[]; if(maxN+0.01<notional)reasons.push(`depth ${maxN.toFixed(0)} < ${notional.toFixed(0)}`); if(slip>maxSlip*2)reasons.push(`slippage ${slip.toFixed(3)}% > ${(maxSlip*2).toFixed(3)}%`); if(Math.max(quoteAge,bookAge)>minAge)reasons.push(`data age ${Math.round(Math.max(quoteAge,bookAge))}ms > ${minAge}ms`); if(net<minNet)reasons.push(`net ${net.toFixed(4)}% < ${minNet.toFixed(4)}%`); if(gross>25)reasons.push('PRICE_SANITY'); const ok=!reasons.length; return {...row,execGross:gross,execNet:net,execSlip:slip,execFee:fee,execMaxN:maxN,execDir:best.dir,quoteAgeMs:quoteAge,bookAgeMs:bookAge,dataAgeMs:Math.max(quoteAge,bookAge),execState:ok?'EXECUTABLE':'REJECT',execReason:ok?'OK':reasons.join(' · ')};
+  const best=dirs.sort((a,b)=>b.gross-a.gross)[0]; const [kA,kB]=rowLegKinds({type:row.type});const fee=feePctFromSettings(snapshot.settings,row.aVenueId,kA)+feePctFromSettings(snapshot.settings,row.bVenueId,kB); const slip=(best.buy.slipPct||0)+(best.sell.slipPct||0); const gross=best.gross, net=gross-fee; const maxN=Math.min(best.buy.maxNotional||0,best.sell.maxNotional||0); const quoteAge=Math.max((snapshot.ts||Date.now())-Number(row.aTs||snapshot.ts),(snapshot.ts||Date.now())-Number(row.bTs||snapshot.ts)); const bookAge=Math.max((snapshot.ts||Date.now())-Number(A.ts||snapshot.ts),(snapshot.ts||Date.now())-Number(B.ts||snapshot.ts)); const minAge=Number(snapshot.settings?.decisionMaxAge||2000),minNet=Number(snapshot.settings?.decisionMinNet||0.05); const reasons=[]; if(maxN+0.01<notional)reasons.push(`depth ${maxN.toFixed(0)} < ${notional.toFixed(0)}`); if(slip>maxSlip*2)reasons.push(`slippage ${slip.toFixed(3)}% > ${(maxSlip*2).toFixed(3)}%`); if(Math.max(quoteAge,bookAge)>minAge)reasons.push(`data age ${Math.round(Math.max(quoteAge,bookAge))}ms > ${minAge}ms`); if(net<minNet)reasons.push(`net ${net.toFixed(4)}% < ${minNet.toFixed(4)}%`); if(gross>25)reasons.push('PRICE_SANITY'); const ok=!reasons.length; return {...row,execGross:gross,execNet:net,execSlip:slip,execFee:fee,execMaxN:maxN,execDir:best.dir,quoteAgeMs:quoteAge,bookAgeMs:bookAge,dataAgeMs:Math.max(quoteAge,bookAge),execState:ok?'EXECUTABLE':'REJECT',execReason:ok?'OK':reasons.join(' · ')};
 }
 function extractLabCandidates(snaps,payload,{includeRejected=true}={}){
   const out=[]; const notional=Math.max(100,Number(payload?.notionalPerLeg)||1000),maxSlip=Math.max(0.001,Number(payload?.maxSlipPct)||0.1);
@@ -206,8 +207,9 @@ function runLabScenario(payload){
 function clampNum(v,a,b){if(!isFinite(v))return a;return Math.max(a,Math.min(b,v));}
 
 function engineFeePct(row,fees){
-  const fee=(id)=>safeNum(fees?.[id],id==='binance'?0.05:id==='okx'?0.05:id==='gate'?0.05:id==='bybit'?0.055:0.06);
-  return fee(row.aVenueId)+fee(row.bVenueId);
+  const [kA,kB]=rowLegKinds({type:row.type});
+  const fee=(id,kind)=>{const f=fees?.[id];const v=typeof f==='object'&&f?f[kind]:(kind==='futures'?f:undefined);return safeNum(v,FEE_TABLE[botVenueId(id)]?.[kind]?.taker??0.05);};
+  return fee(row.aVenueId,kA)+fee(row.bVenueId,kB);
 }
 function engineQuotes(row){
   const aBid=safeNum(row.a?.bid??row.aBid),aAsk=safeNum(row.a?.ask??row.aAsk),bBid=safeNum(row.b?.bid??row.bBid),bAsk=safeNum(row.b?.ask??row.bAsk);
@@ -322,6 +324,24 @@ const BOT_VENUES=[
   ['gate','Gate','GATE_API_KEY','GATE_API_SECRET']
 ];
 const BOT_ORDER_TYPES=['MARKET','LIMIT','IOC_LIMIT','FOK_LIMIT'];
+// Базові комісії бірж (звичайний рівень, без VIP і знижок за токен), % на одну ногу.
+// Перевірено за сторінками комісій бірж 26.12.2026. Ця сама таблиця — у HTML (FEE_TABLE);
+// тест qa_fees_v61 вимагає, щоб вони збігались. Бот бере комісію лише звідси, а не з даних сторінки.
+const FEE_TABLE=Object.freeze({
+  binance:{spot:{maker:0.1,taker:0.1},futures:{maker:0.02,taker:0.05}},
+  bybit:{spot:{maker:0.1,taker:0.1},futures:{maker:0.02,taker:0.055}},
+  okx:{spot:{maker:0.08,taker:0.1},futures:{maker:0.02,taker:0.05}},
+  bitget:{spot:{maker:0.1,taker:0.1},futures:{maker:0.02,taker:0.06}},
+  gate:{spot:{maker:0.1,taker:0.1},futures:{maker:0.02,taker:0.05}}
+});
+const FEE_OVERRIDE_MAX_PCT=1;
+const FEE_MISMATCH_TOLERANCE_PCT=0.0005;
+function legKind(q,fallback){const k=String(q?.kind||'').toLowerCase();if(k==='spot')return 'spot';if(k==='fut'||k==='futures'||k==='swap'||k==='perp')return 'futures';return fallback;}
+function rowLegKinds(r){const t=String(r?.type||'');const [fa,fb]=t==='spot'?['spot','spot']:t==='futuresSpot'?['futures','spot']:['futures','futures'];return [legKind(r?.a,fa),legKind(r?.b,fb)];}
+function legFeePct(cfg,venue,kind){const id=botVenueId(venue),base=FEE_TABLE[id]?.[kind]?.taker;if(base==null)return null;const o=Number(cfg?.feeOverrides?.[id]?.[kind]);return Number.isFinite(o)&&o>=0&&o<=FEE_OVERRIDE_MAX_PCT?o:base;}
+// Комісія угоди в один бік (дві ноги, тейкер). Повертає null, якщо біржа невідома.
+function rowFeePct(cfg,r){const [ka,kb]=rowLegKinds(r);const a=legFeePct(cfg,r?.a?.venueId||r?.a?.venue||r?.aVenueId,ka),b=legFeePct(cfg,r?.b?.venueId||r?.b?.venue||r?.bVenueId,kb);return a==null||b==null?null:a+b;}
+function normalizeFeeOverrides(v){const out={};if(!v||typeof v!=='object')return out;for(const [id] of BOT_VENUES){const src=v[id];if(!src||typeof src!=='object')continue;const o={};for(const k of ['spot','futures']){const n=Number(src[k]);if(Number.isFinite(n)&&n>=0&&n<=FEE_OVERRIDE_MAX_PCT)o[k]=n;}if(Object.keys(o).length)out[id]=o;}return out;}
 const BOT_DEFAULT_CONFIG={
   mode:'paper',running:false,settingsMode:'standard',aggression:'balanced',notionalFactor:1,maxTotalNotionalFactor:1,maxChildOrderFactor:1,capitalUtilizationPct:85,capitalUsd:10000,maxTotalNotional:5000,notionalPerLeg:1000,maxChildOrderNotional:1000,leverage:1,
   candidateSource:'signals',whitelistEnabled:true,whitelist:[],allowedVenues:{binance:true,bybit:true,okx:true,bitget:true,gate:true},
@@ -332,7 +352,7 @@ const BOT_DEFAULT_CONFIG={
   minNetExec:.20,minEntryGross:.25,minPersistenceMs:5000,maxAgeMs:1500,maxSlippage:.20,minDepthUsd:1000,maxOpen:3,maxHoldMin:30,cooldownMs:15000,maxDailyLossUsd:100,maxGrossSanityPct:5,
   allowFunding:false,allowBasis:false,allowFuturesSpot:false,allowedTypes:{spot:true,futures:true,futuresSpot:true},
   treasuryMode:'equal',venueCapitalUsd:{binance:2000,bybit:2000,okx:2000,bitget:2000,gate:2000},
-  orderLifecycle:'paper-sim',executionEvidenceRequired:true
+  orderLifecycle:'paper-sim',executionEvidenceRequired:true,feeOverrides:{}
 };
 function normalizeBotConfig(input={}){
   const x={...BOT_DEFAULT_CONFIG,...(input||{})};
@@ -357,6 +377,7 @@ function normalizeBotConfig(input={}){
   const sum=Math.max(0,enabledIds.reduce((n,id)=>n+Math.max(0,safeNum(x.venueCapitalUsd[id],0)),0));
   if(x.treasuryMode==='equal'||sum<=0){const on=enabledIds.filter(id=>x.allowedVenues?.[id]!==false);const each=on.length?x.capitalUsd/on.length:0;enabledIds.forEach(id=>x.venueCapitalUsd[id]=x.allowedVenues?.[id]===false?0:each);}else{const scale=x.capitalUsd/sum;enabledIds.forEach(id=>x.venueCapitalUsd[id]=Math.max(0,safeNum(x.venueCapitalUsd[id],0))*scale);}
   x.orderLifecycle='paper-sim';x.executionEvidenceRequired=true;
+  x.feeOverrides=normalizeFeeOverrides(x.feeOverrides);
   return x;
 }
 const BOT_DEFAULT={version:3,mode:'paper',running:false,config:normalizeBotConfig(BOT_DEFAULT_CONFIG),positions:[],fills:[],orders:[],cooldowns:{},events:[],stats:{consecLosses:0},pausedUntil:0,updatedAt:Date.now()};
@@ -556,11 +577,13 @@ function botTick(req={}){
     if(openNow.filter(x=>String(x.sym)===String(r.sym)).length>=cfg.maxPerSymbol){skip('MAX_PER_SYMBOL');continue;}
     if(!botTypeAllowed(cfg,type)){skip('MARKET_MODE_DISABLED');continue;}
     if(!botVenuesAllowed(cfg,r.longVenue,r.shortVenue)){skip('VENUE_DISABLED');continue;}
-    const gross=safeNum(r.execGross,safeNum(r.edge,-999)),net=safeNum(r.execNet,-999),qAge=safeNum(r.quoteAgeMs,safeNum(r.dataAgeMs,Infinity)),bAge=safeNum(r.bookAgeMs,Infinity);
+    const feePct=rowFeePct(cfg,r);if(feePct==null){skip('FEE_UNKNOWN_VENUE');continue;}
+    if(r.execFee!=null&&Math.abs(safeNum(r.execFee,0)-feePct)>FEE_MISMATCH_TOLERANCE_PCT)skip('FEE_CLIENT_MISMATCH');
+    const gross=safeNum(r.execGross,safeNum(r.edge,-999)),net=gross-feePct,qAge=safeNum(r.quoteAgeMs,safeNum(r.dataAgeMs,Infinity)),bAge=safeNum(r.bookAgeMs,Infinity);
     if(net<cfg.minNetExec||gross<cfg.minEntryGross||gross>cfg.maxGrossSanityPct||safeNum(r.persistMs,0)<cfg.minPersistenceMs||qAge>cfg.maxAgeMs||bAge>cfg.maxAgeMs||safeNum(r.execSlip,0)>cfg.maxSlippage||safeNum(r.execMaxN,0)<cfg.minDepthUsd*cfg.minDepthCoveragePct/100){skip('GATES');continue;}
-    const exitCostPct=rowExitCostPct(r),exp=expectedPnlPct({entryGross:gross,feePct:safeNum(r.execFee,0),exitCostPct});
+    const exitCostPct=rowExitCostPct(r),exp=expectedPnlPct({entryGross:gross,feePct,exitCostPct});
     if(exp<Math.max(cfg.minExpectedPnlPct,cfg.takeProfitNetPct)){skip('EXPECTED_PNL_TOO_LOW');continue;}
-    cands.push({r,exp,exitCostPct,gross,net,qAge,bAge});
+    cands.push({r,exp,exitCostPct,gross,net,feePct,qAge,bAge});
   }
   cands.sort((a,b)=>b.exp-a.exp);
   for(const c of cands){
@@ -569,7 +592,7 @@ function botTick(req={}){
     const sz=botSizeEntry(r,cfg,{notionalLeft,capitalLeft});if(!sz){skip('SIZE');continue;}
     const px=safeNum(rowLegs(r).L?.ask,0);
     try{
-      paperOpen({opId:r.id,sym:r.sym,type:r.type,notional:sz.n,entryGross:c.gross,entryNet:c.net,feePct:safeNum(r.execFee),exitCostPct:c.exitCostPct,slippage:safeNum(r.execSlip)+sz.driftPct,entryPrice:px,direction:r.dir||'',longVenue:r.longVenue||'',shortVenue:r.shortVenue||'',dataAgeMs:safeNum(r.dataAgeMs),quoteAgeMs:c.qAge,bookAgeMs:c.bAge,execState:'EXECUTABLE',execMaxN:safeNum(r.execMaxN),persistMs:safeNum(r.persistMs),reason:'ALL_GATES_PASSED',feedHealthy,signalConfirmed:r.signalConfirmed!==false,whitelistMatch:botWhitelistHit(cfg,r),watchlistMatch:r.watchlistMatch===true,capitalUsed:requiredBotCapital(r.type,sz.n,cfg.leverage)});
+      paperOpen({opId:r.id,sym:r.sym,type:r.type,notional:sz.n,entryGross:c.gross,entryNet:c.net,feePct:c.feePct,exitCostPct:c.exitCostPct,slippage:safeNum(r.execSlip)+sz.driftPct,entryPrice:px,direction:r.dir||'',longVenue:r.longVenue||'',shortVenue:r.shortVenue||'',dataAgeMs:safeNum(r.dataAgeMs),quoteAgeMs:c.qAge,bookAgeMs:c.bAge,execState:'EXECUTABLE',execMaxN:safeNum(r.execMaxN),persistMs:safeNum(r.persistMs),reason:'ALL_GATES_PASSED',feedHealthy,signalConfirmed:r.signalConfirmed!==false,whitelistMatch:botWhitelistHit(cfg,r),watchlistMatch:r.watchlistMatch===true,capitalUsed:requiredBotCapital(r.type,sz.n,cfg.leverage)});
       notionalLeft-=sz.n;capitalLeft-=requiredBotCapital(r.type,sz.n,cfg.leverage);out.opened.push({id:r.id,sym:r.sym,notional:sz.n,expectedPnlPct:c.exp});
     }catch(e){if(e.code)skip(e.code);else out.errors.push({where:'entry',id:r.id,code:e.message});}
   }
@@ -656,6 +679,14 @@ async function chartKlines(urlObj){
 }
 
 
+// Публічні ринкові дані, які браузер не може взяти напряму (CORS). Лише ці хости й лише ринкові шляхи.
+const PUBLIC_PROXY_RULES=Object.freeze({
+  'api.binance.com':/^\/api\/v3\/(klines|depth|ticker)/,'fapi.binance.com':/^\/fapi\/v1\/(klines|depth|ticker|premiumIndex)/,
+  'api.bybit.com':/^\/v5\/market\//,'www.okx.com':/^\/api\/v5\/(market|public)\//,'api.bitget.com':/^\/api\/v[23]\/(market|mix\/market|spot\/market)\//,
+  'api.gateio.ws':/^\/api\/v4\/(spot|futures\/usdt)\/(candlesticks|order_book|tickers|contracts)/,'fx-api.gateio.ws':/^\/api\/v4\/futures\/usdt\/(candlesticks|order_book|tickers|contracts)/,
+  'api.gateeu.com':/^\/api\/v4\/spot\/(candlesticks|order_book|tickers)/
+});
+function publicProxyTarget(raw){let u;try{u=new URL(String(raw||''));}catch{return null;}if(u.protocol!=='https:'||u.username||u.password||u.port)return null;const rule=PUBLIC_PROXY_RULES[u.hostname];return rule&&rule.test(u.pathname)?u.toString():null;}
 function qstr(url,key,def=''){const v=url.searchParams.get(key);return v==null?def:v;}
 function orderBookUrl(venue,kind,symbol){
   const m=encodeURIComponent(symbol||''); const k=String(kind||'spot').toLowerCase();
@@ -825,6 +856,8 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/health'&&req.method==='GET'){
       return send(res,200,{ok:true,version:ENGINE_VERSION,buildId:BUILD_ID,uptimeSec:Math.floor((Date.now()-startedAt)/1000),model:MODEL,transcribeModel:TRANSCRIBE_MODEL,hasKey:Boolean(process.env.OPENAI_API_KEY),voiceTranscription:Boolean(process.env.OPENAI_API_KEY),node:process.version,host:HOST,port:PORT});
     }
+    if(url.pathname==='/api/public'&&req.method==='GET'){const target=publicProxyTarget(url.searchParams.get('url'));if(!target)return jsonError(res,400,'PUBLIC_URL_NOT_ALLOWED','Дозволені лише публічні ринкові адреси бірж');try{return send(res,200,await fetchJSON(target,12000));}catch(e){return jsonError(res,502,'PUBLIC_UPSTREAM_FAILED',String(e?.message||e).slice(0,200));}}
+    if(url.pathname==='/api/fees'&&req.method==='GET')return send(res,200,{ok:true,unit:'percent per leg',table:FEE_TABLE});
     if(url.pathname==='/api/orderbook'&&req.method==='GET'){
       const venue=qstr(url,'venue'),kind=qstr(url,'kind','spot'),symbol=qstr(url,'symbol'),base=qstr(url,'base'),cm=qstr(url,'contractMultiplier','1'),ccy=qstr(url,'contractMultiplierCcy','');
       if(!venue||!symbol)return jsonError(res,400,'ORDERBOOK_BAD_REQUEST','venue і symbol обов’язкові');
@@ -910,6 +943,13 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/qa/global-stress'&&req.method==='POST') return send(res,200,runGlobalStress(await readJson(req)));
     if(url.pathname==='/api/bot/paper-close'&&req.method==='POST') return send(res,200,paperClose(await readJson(req)));
     if(url.pathname==='/api/bot/live-order'&&req.method==='POST'&&!LIVE_ORDER_ENABLED) return jsonError(res,423,'LIVE_BLOCKED','Live exchange orders are blocked in PRE-LIVE QA. First complete permission/testnet/recovery gates.');
+    if(req.method==='GET'&&url.pathname.startsWith('/vendor/')){
+      // Лише файли бібліотек із теки vendor (без підтек і без '..').
+      const name=url.pathname.slice('/vendor/'.length);
+      if(!VENDOR_FILES.has(name))return jsonError(res,404,'NOT_FOUND','not_found');
+      res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
+      return res.end(fs.readFileSync(path.join(__dirname,'vendor',name)));
+    }
     if(req.method==='GET'&&(url.pathname==='/'||url.pathname.endsWith('.html'))){
       const file=url.pathname==='/'?HTML:path.join(__dirname,path.basename(url.pathname));
       if(file!==HTML)return jsonError(res,404,'NOT_FOUND','not_found');
@@ -933,8 +973,8 @@ server.on('error',(err)=>{
   }
   process.exitCode=1;
 });
-if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Crypto Screener v60.2: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
+if(!process.env.CS_NO_LISTEN)server.listen(PORT,HOST,()=>console.log(`Crypto Screener v61.0: ${serverReadyUrl} · AI: ${MODEL} · STT: ${TRANSCRIBE_MODEL} · BOT: PAPER ONLY (server-side engine) · LAB: LIVE DATA + EVIDENCE`));
 
-export {botTick,paperOpen,paperClose,normalizeBotConfig,botSnapshot,botExitDecision,markExitGross,positionPnlPct,expectedPnlPct,rowExitCostPct,botEffective,BOT_DEFAULT_CONFIG,botTreasury,botOrderLedger,runRecoveryStress,runBotSettingsStress,runScreenerIntegrationStress,runGlobalStress,runStrategyMatrix,qaSelfTest,server,requiredBotCapital};
+export {publicProxyTarget,FEE_TABLE,rowFeePct,legFeePct,botTick,paperOpen,paperClose,normalizeBotConfig,botSnapshot,botExitDecision,markExitGross,positionPnlPct,expectedPnlPct,rowExitCostPct,botEffective,BOT_DEFAULT_CONFIG,botTreasury,botOrderLedger,runRecoveryStress,runBotSettingsStress,runScreenerIntegrationStress,runGlobalStress,runStrategyMatrix,qaSelfTest,server,requiredBotCapital};
 export function __botTestReset(cfg={}){BOT={...BOT_DEFAULT,config:normalizeBotConfig({...BOT_DEFAULT_CONFIG,...cfg}),positions:[],fills:[],orders:[],cooldowns:{},events:[],stats:{consecLosses:0},pausedUntil:0};BOT.running=true;return BOT;}
 export function __botTestState(){return BOT;}

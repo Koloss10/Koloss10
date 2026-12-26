@@ -11,7 +11,7 @@ const open=()=>st().positions.filter(p=>p.status==='OPEN'), closed=()=>st().posi
 
 // A) every entry gate blocks
 fresh(); ok(tick([row()]).opened.length===1,'good row opens'); 
-for(const [name,o] of Object.entries({lowNet:{execNet:.05},lowGross:{execGross:.1},insaneGross:{execGross:9,execNet:8.9},lowPersist:{persistMs:100},staleQuote:{quoteAgeMs:5000},staleBook:{bookAgeMs:5000},highSlip:{execSlip:2},thinDepth:{execMaxN:100},notExec:{execState:'REJECT'},suspect:{suspect:true},noQuotes:{a:null,b:null}})){
+for(const [name,o] of Object.entries({lowNet:{execGross:.3,execNet:.195},lowGross:{execGross:.1},insaneGross:{execGross:9,execNet:8.9},lowPersist:{persistMs:100},staleQuote:{quoteAgeMs:5000},staleBook:{bookAgeMs:5000},highSlip:{execSlip:2},thinDepth:{execMaxN:100},notExec:{execState:'REJECT'},suspect:{suspect:true},noQuotes:{a:null,b:null}})){
   fresh(); tick([row(o)]); ok(open().length===0,`gate ${name} must block entry`);}
 fresh({allowedVenues:{bybit:false}}); tick([row()]); ok(open().length===0,'disabled venue blocks');
 fresh({marketModes:{futuresFutures:false}}); tick([row()]); ok(open().length===0,'disabled market mode blocks');
@@ -51,7 +51,7 @@ fresh(); tick([row(),row({id:'futures:BTC:binance:okx'}),row({id:'spot:BTC:binan
 fresh({maxPerSymbol:2}); tick([row(),row({id:'futures:BTC:binance:okx'}),row({id:'spot:BTC:binance:bybit',type:'spot'})]); ok(open().length===2,'maxPerSymbol=2 allows two');
 // K) diagnostics accumulator: reasons for not trading must be visible and must reset on restart
 fresh();
-const nearMissRow=row({execNet:.06}); // below default minNetExec(.2) -> GATES, but a genuine near-miss worth surfacing
+const nearMissRow=row({execGross:.265,execNet:.16}); // below default minNetExec(.2) -> GATES, but a genuine near-miss worth surfacing
 tick([row({id:'futures:ETH:binance:bybit',sym:'ETH',execState:'REJECT'}),nearMissRow]);
 {const d=st().tickDiag; ok(d&&d.rowsReceived===2&&d.executableRows===1,'tickDiag counts rows/executable'); ok(d.skippedSinceStart.NOT_EXECUTABLE===1&&d.skippedSinceStart.GATES===1,'tickDiag attributes skip reasons'); ok(d.nearMissTopNet.some(x=>x.sym==='BTC'),'near-miss list includes the qualifying-but-rejected row');}
 T+=2000; tick([nearMissRow]);

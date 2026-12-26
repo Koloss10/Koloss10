@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const html=fs.readFileSync('./crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html','utf8');
 function fn(name){const m=html.match(new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*\\{`));if(!m)throw new Error('missing '+name);let start=m.index,end=start+m[0].length,depth=1;for(let i=end;i<html.length;i++){if(html[i]==='{')depth++;else if(html[i]==='}')if(--depth===0)return html.slice(start,i+1);}throw new Error('unclosed '+name);}
-const src=`const BNF={mk:0.02,tk:0.05,maker:0.02,taker:0.05},BBF={mk:0.01,tk:0.06,maker:0.01,taker:0.06},CROSS_FEES={binance:.05,bybit:.06,okx:.05,bitget:.06,gate:.05};\nconst venueIdFromRef=v=>String(v||'').toLowerCase().includes('binance')?'binance':String(v||'').toLowerCase().includes('bybit')?'bybit':String(v||'').toLowerCase().includes('okx')?'okx':String(v||'').toLowerCase().includes('bitget')?'bitget':String(v||'').toLowerCase().includes('gate')?'gate':String(v||'');\nconst crossFeePct=(settings,venue)=>+(settings?.crossFees?.[venue]?.[settings?.crossFeeType||'taker'] ?? CROSS_FEES[venue] ?? 0);\n${fn('calcPairFees')}\n${fn('calcModeFromType')}\n${fn('calcEdgePct')}\n${fn('calcPnlModel')}\n`; 
+const feeStart=html.indexOf('const FEE_TABLE='),feeBlock=html.slice(feeStart,html.indexOf('(()=>{if(typeof location',feeStart)); // real page fee code
+const src=`const BNF={mk:0.02,tk:0.05,maker:0.02,taker:0.05},BBF={mk:0.01,tk:0.06,maker:0.01,taker:0.06};
+const venueIdFromRef=v=>String(v||'').toLowerCase().includes('binance')?'binance':String(v||'').toLowerCase().includes('bybit')?'bybit':String(v||'').toLowerCase().includes('okx')?'okx':String(v||'').toLowerCase().includes('bitget')?'bitget':String(v||'').toLowerCase().includes('gate')?'gate':String(v||'');\n${feeBlock}\n${fn('calcPairFees')}\n${fn('calcModeFromType')}\n${fn('calcEdgePct')}\n${fn('calcPnlModel')}\n`; 
 const sandbox={};vm.createContext(sandbox);vm.runInContext(src+'globalThis.calcPnlModel=calcPnlModel;',sandbox);
 const calc=sandbox.calcPnlModel;
 const kinds=['funding','spot','futures','futuresSpot','basis'];

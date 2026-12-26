@@ -19,11 +19,11 @@ ok('settings exchange group',html.includes('Signature / біржові проф�
 ok('settings author group',html.includes('Авторські профілі'));
 ok('vector custom controls',html.includes('.csp-theme-vector .csp-app button'));
 ok('prism custom controls',html.includes('.csp-theme-prism .csp-app button'));
-ok('exact build identity in launcher',launcher.includes("REQUIRED_BUILD = 'v60.2-20260921-bot-diagnostics'"));
-ok('exact build identity in server',server.includes("const BUILD_ID='v60.2-20260921-bot-diagnostics'"));
+ok('exact build identity in launcher',launcher.includes("REQUIRED_BUILD = 'v61.0-20261226-fees-csp'"));
+ok('exact build identity in server',server.includes("const BUILD_ID='v61.0-20261226-fees-csp'"));
 ok('cache bust in launcher',launcher.includes('&cb=${Date.now()}'));
-ok('starter banner v60.2',start.includes('Crypto Screener v60.2 - STARTER'));
-ok('server banner v60.2',server.includes('Crypto Screener v60.2:'));
+ok('starter banner v61.0',start.includes('Crypto Screener v61.0 - STARTER'));
+ok('server banner v61.0',server.includes('Crypto Screener v61.0:'));
 const bad=checks.filter(c=>!c.ok);
-console.log(JSON.stringify({ok:bad.length===0,version:'v60.2',passed:checks.filter(c=>c.ok).length,total:checks.length,checks},null,2));
+console.log(JSON.stringify({ok:bad.length===0,version:'v61.0',passed:checks.filter(c=>c.ok).length,total:checks.length,checks},null,2));
 process.exitCode=bad.length?1:0;
