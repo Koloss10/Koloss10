@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GBrQan61QnqGuJZxKoYoEcJ53ACe32obvWC5ZmqBA1w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-BGkKvg9/rXvXmEEKy6DXPRw86IeymY8loh15eBO2fSs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Okavo Bridge — арбітражний скрінер</title>
@@ -159,6 +159,24 @@
   .csp-theme-light .csp-side-btn:hover{color:#0e2238;border-color:rgba(0,113,227,.30);}
   .csp-nav-icon{display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;opacity:.92;margin-right:4px;min-width:10px;}
   [data-theme-key]{--csp-min-font:10px;}
+  /* Телефон: нижня панель замість бічної, вкладки одним рядком, поля 16px (iOS не збільшує сторінку), більші кнопки */
+  @media (max-width:760px){
+    .csp-app{padding:6px 6px 76px 6px!important;min-width:0!important;}
+    .csp-side-rail{top:auto;left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom));width:auto;height:58px;flex-direction:row;justify-content:space-around;align-items:center;padding:6px 8px;}
+    .csp-side-logo,.csp-side-divider,.csp-side-spacer{display:none;}
+    .csp-side-btn{width:46px;height:46px;font-size:19px;}
+    .csp-hide-m{display:none!important;}
+    .csp-header{padding:4px 2px 6px!important;}
+    .csp-tabs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:sticky;top:0;z-index:30;margin:0 -6px 8px!important;padding:6px;background:var(--csp-bg);}
+    .csp-tabs::-webkit-scrollbar{display:none;}
+    .csp-nav-btn{flex:0 0 auto;min-height:38px;}
+    .csp-app input,.csp-app select,.csp-app textarea{font-size:16px!important;max-width:100%;}
+    .csp-app input[type=checkbox],.csp-app input[type=radio]{width:20px;height:20px;}
+    .csp-app button{min-height:32px;}
+    .csp-app [style*="grid-template-columns"]{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important;}
+    .csp-float-win{left:0!important;top:0!important;width:100vw!important;height:calc(100dvh - 72px)!important;border-radius:0!important;}
+    .csp-ctx-win{left:6px!important;right:6px!important;top:auto!important;bottom:72px!important;width:auto!important;max-height:68vh!important;}
+  }
 
 </style>
 <div id="root" style="padding:4px;font-family:var(--font-mono,monospace)"></div>
@@ -1159,7 +1177,7 @@ function FloatWin({w,T,row,accent,onPatch,onClose,onFront,onOpenSym,universe,set
   const Btn=(lb,cb,tip,act)=>ce('button',{onClick:e=>{e.stopPropagation();cb();},onPointerDown:e=>e.stopPropagation(),title:tip,style:{fontSize:'10px',padding:'1px 5px',cursor:'pointer',background:act?accent:'transparent',color:act?'#fff':T.mt,border:`0.5px solid ${act?accent:T.bdr}`,borderRadius:'3px',lineHeight:1.6}},lb);
   const bodyH=w.coll?0:(maxed?Math.max(200,(window.innerHeight||700)-(w.target>0?150:120)):Math.max(60,w.h-(w.target>0?96:66)));
   return ce('div',{
-    onPointerDown:onFront,
+    className:'csp-float-win',onPointerDown:onFront,
     style:{position:'fixed',...geo,zIndex:(w.top?150000:90000)+(w.z||0),background:T.card,border:`1px solid ${hit?T.neg:near?'#fb923c':hexA(accent,0.6)}`,borderRadius:'8px',boxShadow:`0 10px 34px rgba(0,0,0,0.45), 0 0 0 1px ${hexA(accent,0.25)}`,display:'flex',flexDirection:'column',overflow:'hidden',color:T.text,fontFamily:'var(--font-mono)'}
   },
     // ── заголовок (перетягування) ──
@@ -1431,7 +1449,7 @@ function CtxPnL({r,pos,T,onClose,soundOn,onToggleSound,accent,mode='fut',onOpenW
     if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),1500);});
   };
   return ce('div',{
-    style:{position:'fixed',top,left,width:W+'px',maxHeight:'82vh',overflowY:'auto',background:T.card,border:`0.5px solid ${accent}`,borderRadius:'8px',padding:'12px',zIndex:180000,boxShadow:`0 8px 32px rgba(0,0,0,0.5),0 0 0 0.5px ${hexA(accent,0.35)}`},
+    className:'csp-ctx-win',style:{position:'fixed',top,left,width:W+'px',maxHeight:'82vh',overflowY:'auto',background:T.card,border:`0.5px solid ${accent}`,borderRadius:'8px',padding:'12px',zIndex:180000,boxShadow:`0 8px 32px rgba(0,0,0,0.5),0 0 0 0.5px ${hexA(accent,0.35)}`},
     onClick:e=>e.stopPropagation(),onContextMenu:e=>e.preventDefault()
   },
     ce('div',{onPointerDown:startDrag,style:{display:'flex',alignItems:'center',gap:'6px',marginBottom:'8px',cursor:'move',userSelect:'none',touchAction:'none'}},
@@ -2954,7 +2972,7 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
     )));
   });
   return ce('div',null,
-    ce('div',{style:{fontSize:10,color:T.mt,marginBottom:8,padding:'7px 10px',background:T.card,borderRadius:5,border:`0.5px solid ${T.bdr}`,lineHeight:1.6}},note||"Всі підключені біржі зводяться в одну таблицю. Автоматично залишаються 20 найвигідніших зв'язок."),
+    ce('div',{className:'csp-hide-m',style:{fontSize:10,color:T.mt,marginBottom:8,padding:'7px 10px',background:T.card,borderRadius:5,border:`0.5px solid ${T.bdr}`,lineHeight:1.6}},note||"Всі підключені біржі зводяться в одну таблицю. Автоматично залишаються 20 найвигідніших зв'язок."),
     ce('div',{style:{display:'flex',gap:6,alignItems:'center',marginBottom:7,flexWrap:'wrap'}},ce('b',{style:{fontSize:12,color:T.text}},title),ce('input',{placeholder:'Пара…',value:q,onChange:e=>setQ(e.target.value),style:{fontSize:10,padding:'4px 7px',width:78,background:T.bg,color:T.text,border:`0.5px solid ${T.bdr}`,borderRadius:4}}),ce('select',{value:venue,onChange:e=>setVenue(e.target.value),style:{fontSize:10,padding:4,background:T.bg,color:T.text,border:`0.5px solid ${T.bdr}`,borderRadius:4}},[ce('option',{key:'all',value:'all'},'Всі біржі'),...CROSS_VENUE_LIST.map(v=>ce('option',{key:v.id,value:v.id},v.name))]),ce('span',{style:{fontSize:9,color:T.mt}},'Сортування:'),...[[`%`,`Результат %`,`pct`],[`◈`,`Score`,`score`],[`$`,`Обʼєм`,`volume`],[`⌁`,`Вік`,`age`],[`⏱`,`Persist`,`persist`]].map(([ic,lb,k])=>ce('button',{key:k,onClick:()=>onSort(k),title:lb,style:{fontSize:9,padding:'3px 6px',cursor:'pointer',background:sortKey===k?hexA(accent,.18):'transparent',color:sortKey===k?accent:T.mt,border:`.5px solid ${sortKey===k?accent:T.bdr}`,borderRadius:4}},ic+' '+lb+' '+arrow(k))),ce('span',{style:{fontSize:10,color:T.mt,marginLeft:'auto'}},`показано ${disp.length} / ${raw.length}`)),
     !disp.length?ce('div',{style:{padding:25,textAlign:'center',color:T.mt}},'Немає спільних даних по підключених біржах…'):
     ce('div',{style:{overflowX:'auto'}},ce('table',{style:{width:'100%',borderCollapse:'collapse',minWidth:760}},ce('thead',null,ce('tr',null,...headers.map(([x,k])=>ce('th',{key:x,style:{padding:'5px 7px',textAlign:x==='Монета'||x==='Зв\'язка'?'left':'right',fontSize:`${fs-1}px`,fontWeight:600,color:k===sortKey?accent:T.mt,borderBottom:`0.5px solid ${T.bdr}`,whiteSpace:'nowrap',background:T.card,cursor:k?'pointer':'default'},onClick:k?()=>onSort(k):undefined},x+(k?' '+arrow(k):''))))),ce('tbody',null,body))));
@@ -4373,6 +4391,7 @@ function App(){
   }),[rows,hist,oi,now,depthCache]);
   const resetAll=()=>{if(window.confirm('Скинути ВСІ налаштування, вікна, watchlist і малюнки?')){LS.wipe();window.location.reload();}};
   const TABS=[['funding',trf(settings.uiLang,'funding')],['basis',trf(settings.uiLang,'basis')],['spot',trf(settings.uiLang,'spot')],['futures',trf(settings.uiLang,'futures')],['futuresSpot',trf(settings.uiLang,'futuresSpot')],['signals',trf(settings.uiLang,'signals')],['watch',trf(settings.uiLang,'watch')+(wl.filter(p=>p.status==='open').length?' ('+wl.filter(p=>p.status==='open').length+')':'')],['alerts',trf(settings.uiLang,'alerts')+(alLog.length?' ('+alLog.length+')':'')],['bot','🤖 Bot']];
+  useEffect(()=>{const el=document.querySelector('.csp-tabs .csp-nav-active');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',inline:'center'});},[tab]);
   const simpleProps={T,fs:effectiveFs,accent,threshCfg,onThreshChange,pinned,onTogglePin:togglePin,onOpenWin:openWin,onAddWatch:addWatch,settings,onCtxMenu:(r,pos)=>setCtxMenu({r,pos})};
   const goHome=()=>{setView('main');setTab('funding');};
   if(profile.pinOn&&profile.loggedIn===false)return ce(LockScreen,{profile,T,accent,onUnlock:()=>setProfile(p=>({...p,loggedIn:true}))});
@@ -4401,7 +4420,7 @@ function App(){
     ce('div',{className:'csp-header',style:{display:'flex',alignItems:'center',gap:'7px',marginBottom:'7px',flexWrap:'wrap',background:T.top||T.bg,padding:'4px 4px 7px',borderRadius:(T.radius+1)+'px'}},
       ce(Avatar,{profile,size:32,onClick:()=>setView('profile')}),
       ce('div',{onClick:goHome,title:'На головну',style:{display:'flex',alignItems:'center',gap:'7px',cursor:'pointer'}},ce('span',{style:{fontSize:'13px',fontWeight:900,color:T.text,letterSpacing:'.9px',fontFamily:'var(--font-mono)'}},'OKAVO BRIDGE')),
-      ce('span',{style:{fontSize:'9px',color:accent,padding:'1px 6px',border:`0.5px solid ${accent}`,borderRadius:'10px',fontWeight:700}},'PRO v59.13 GLOBAL ARBITRAGE ENGINE'),
+      ce('span',{className:'csp-hide-m',style:{fontSize:'9px',color:accent,padding:'1px 6px',border:`0.5px solid ${accent}`,borderRadius:'10px',fontWeight:700}},'PRO v59.13 GLOBAL ARBITRAGE ENGINE'),
       uniCount>0&&ce('span',{style:{fontSize:'10px',color:T.mt}},`скан. ${uniCount} пар`),crossBusy&&ce('span',{style:{fontSize:'9px',color:accent}},'↔ cross…'),crossData&&ce('span',{style:{fontSize:'9px',color:T.mt}},`↔ ${Object.keys(crossData.fut||{}).length} монет`),
       anomCount>0&&ce('span',{title:'Пари з фізично неможливим спредом (>'+SANITY_PCT+'%) — приховані з рейтингів.',style:{fontSize:'10px',color:'#fb923c',cursor:'help'}},`⚠ ${anomCount} аномалій`),
       errCount>0&&ce('span',{title:'Кількість помилок мережі за сеанс',style:{fontSize:'10px',color:T.mt}},`⚡ ${errCount} збоїв`),
@@ -4415,7 +4434,7 @@ function App(){
         ce('button',{onClick:()=>{fetchAll();fetchOI();fetchCross();},title:'Оновити ринкові дані та cross-exchange скан',style:{fontSize:'11px',padding:'2px 9px',cursor:'pointer',background:accent,color:'#fff',border:'none',borderRadius:'4px'}},trf(settings.uiLang,'refresh'))
       )
     ),
-    view==='main'&&ce('div',{style:{display:'flex',gap:'3px',marginBottom:'8px',flexWrap:'wrap'}},
+    view==='main'&&ce('div',{className:'csp-tabs',style:{display:'flex',gap:'3px',marginBottom:'8px',flexWrap:'wrap'}},
       TABS.map(([id,lb])=>{
         const c=tabColors[id]||T.acc;
         return ce('button',{key:id,className:`csp-nav-btn ${tab===id?'csp-nav-active':''}`,onClick:()=>setTab(id),title:TAB_HELP[id]||'',style:{fontSize:`${Math.max(11,effectiveFs)}px`,padding:'4px 12px',cursor:'pointer',background:tab===id?c:'transparent',color:tab===id?'#fff':T.mt,border:`0.5px solid ${tab===id?c:hexA(c,0.45)}`,borderRadius:T.radius>=6?'20px':T.radius<=2?'3px':'6px',transition:'all .2s',fontWeight:tab===id?700:400,fontFamily:'var(--font-mono)'}},ce('span',{className:'csp-nav-icon'},(T.icons||['•'])[(['funding','basis','spot','futures','futuresSpot','signals','watch','alerts','bot'].indexOf(id))%((T.icons||['•']).length)]),lb);
@@ -4453,7 +4472,7 @@ function App(){
     wins.map(w=>ce(FloatWin,{key:w.id,w,T,row:allMap[w.sym],accent:tabColors[w.srcKey]||T.acc,settings,
       onPatch:p=>patchWin(w.id,p),onClose:()=>closeWin(w.id),onFront:()=>frontWin(w.id),
       universe,allDraw,setAllDraw,threshCfg,onThreshChange})),
-    ce('div',{style:{marginTop:'7px',display:'flex',gap:'10px',flexWrap:'wrap',fontSize:'10px',color:T.mt,borderTop:`0.5px solid ${T.bdr}`,paddingTop:'5px',fontFamily:'var(--font-mono)'}},
+    ce('div',{className:'csp-hide-m',style:{marginTop:'7px',display:'flex',gap:'10px',flexWrap:'wrap',fontSize:'10px',color:T.mt,borderTop:`0.5px solid ${T.bdr}`,paddingTop:'5px',fontFamily:'var(--font-mono)'}},
       ce('span',null,'Cross ranking: EST-кандидати → per-type execution pool → WS/REST стакан → VWAP → slippage → fees → NET EXEC · State Machine · Replay'),
       ce('span',null,'🖱️ Заголовок = drag · колесо = zoom · 🪟 '+MAX_WINS+' вікон · 📌 pin · Alt+1…9 · 🤖 AI · 📚 Wiki · 🤖 Bot = PAPER · 🧪 Лабораторія = Replay/Backtest/Diagnostics/Risk/Arb Engine/Test Lab'),
       ce('span',null,'Sanity-фільтр ±'+SANITY_PCT+'%'),
