@@ -84,6 +84,9 @@
         if (!emailOk(e) || !pwOk(password)) return fail('Вкажіть email і пароль: від 8 символів, латинські літери й цифри.');
         const r = await sb.auth.signUp({ email: e, password, options: { emailRedirectTo: redirect() } });
         if (r.error) return fail(authMsg(r.error));
+        // пошта вже зареєстрована: база повертає користувача без жодного способу входу (identities: [])
+        const ids = r.data && r.data.user && r.data.user.identities;
+        if (Array.isArray(ids) && ids.length === 0) return fail(MESSAGES['User already registered']);
         return ok({ needConfirm: !(r.data && r.data.session) });
       }),
       sendCode: (email) => guard(async () => {
