@@ -23,6 +23,7 @@ Working scripts, not a packaged tool. Set `VIDEO_ROOT` to a work folder and lay 
 
 | Work folder | Files | Role |
 |---|---|---|
+| `b3/` | `src/b3/lib.py` | basic shapes and materials used by `kit.py` |
 | `mix/` | `maps/kit.py` | Blender helpers |
 | `m2/` | rest of `src/maps/` | terrain, routes (`g2.py`), battle animation (`b4.py`), cards (`comp2.py`, `cards2.py`) |
 | `m3/` | `src/film/` | timeline `tl.json`, scenes, final compositing (`film.py`), sound (`snd3.py`) |
