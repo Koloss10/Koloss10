@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DDHY5wvTt3xZNCiuc7vuOrbfSfNV+6IEXD6rfPBhgzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GBrQan61QnqGuJZxKoYoEcJ53ACe32obvWC5ZmqBA1w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Okavo Bridge — арбітражний скрінер</title>
@@ -3876,10 +3876,11 @@ function AuthLogin({T,A,onDone}){
 function AuthCode({T,A,st,onDone}){
   const[code,setCode]=useState('');const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
   const go=async()=>{if(busy)return;setBusy(true);setMsg('Перевіряю…');const r=await A.verifyTotp(st.factorId,code);setBusy(false);if(!r.ok){setMsg(r.error);return;}onDone();};
-  return ce(AuthShell,{T,title:'Підтвердження входу',sub:`Для ${A.emMask(st.user&&st.user.email)} увімкнено двофакторний вхід. Відкрийте Google Authenticator і введіть 6 цифр для Okavo.`},
+  return ce(AuthShell,{T,title:'Підтвердження входу',sub:`Для ${A.emMask(st.user&&st.user.email)} увімкнено двофакторний вхід. Акаунт спільний з Okavo Pilot, тому відкрийте Google Authenticator і введіть 6 цифр із запису «Okavo Pilot». Окремого запису для Bridge немає.`},
     authField(T,'Код з застосунку',{id:'okavo-totp',inputMode:'numeric',autoComplete:'one-time-code',maxLength:6,value:code,autoFocus:true,onChange:e=>setCode(e.target.value.replace(/\D/g,'')),onKeyDown:e=>e.key==='Enter'&&go()}),
     ce('div',{style:{display:'flex',gap:'8px'}},authBtn(T,'Підтвердити',go,{primary:true,busy}),authBtn(T,'Вийти',()=>A.signOut())),
-    authMsgLine(T,msg));
+    authMsgLine(T,msg),
+    ce('p',{style:{fontSize:'10px',color:T.mt,lineHeight:1.55,margin:0}},'Немає доступу до застосунку? Новий пароль чи вхід кодом з пошти двофакторний вхід не обходять — напишіть власнику платформи, щоб скинути 2FA для вашої пошти.'));
 }
 function AuthRecovery({T,A,st,onDone}){
   const[p1,setP1]=useState('');const[p2,setP2]=useState('');const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
@@ -3924,7 +3925,7 @@ function OkavoAccountCard({T,accent}){
   const b=(lb,cb,col)=>ce('button',{onClick:cb,disabled:busy,style:{fontSize:'11px',padding:'5px 12px',cursor:busy?'wait':'pointer',background:col||accent,color:'#fff',border:'none',borderRadius:'5px',opacity:busy?.6:1}},lb);
   return ce('div',{style:{borderBottom:`0.5px solid ${T.bdr}`,paddingBottom:'12px',marginBottom:'12px'}},
     ce('div',{style:{fontSize:'11px',fontWeight:700,color:T.text}},'Акаунт Okavo'),
-    ce('div',{style:small},`Ви увійшли як ${A.emMask(user.email)}. Той самий акаунт, що в Okavo Pilot.`),
+    ce('div',{style:small},`Ви увійшли як ${A.emMask(user.email)}. Той самий акаунт, що в Okavo Pilot: двофакторний вхід спільний, код — із запису «Okavo Pilot» у застосунку.`),
     ce('div',{style:{fontSize:'11px',fontWeight:700,color:T.text,marginTop:'12px'}},'Двофакторний вхід (Google Authenticator)'),
     enr?ce('div',null,
       ce('div',{style:small},'1. Встановіть Google Authenticator або Authy. 2. Відскануйте QR-код (або введіть ключ вручну). 3. Введіть 6-значний код із застосунку.'),
