@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-OgpU53VDYSk3YPkcK4n7VY20bAlq80yF8ty382hEAjE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-olBP1m7DRG9wuKUuGTjvFRcdhYfC6Lgy4ZsubldxXO4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Okavo Bridge — арбітражний скрінер</title>
@@ -2554,7 +2554,7 @@ function CrossExecutionPanel({r,T,settings}){
     if(!long||!short){setState({loading:false,error:'Не вдалося визначити ноги'});return;}
     Promise.all([fetchCrossBookSmart(long,settings),fetchCrossBookSmart(short,settings)]).then(([lb,sb])=>{
       if(dead)return;const L=analyzeBook(lb,notional,maxSlip),S=analyzeBook(sb,notional,maxSlip);if(!L||!S)throw new Error('Немає стакана для однієї з ніг');
-      const buy=L.buyVwap||L.bestAsk,sell=S.sellVwap||S.bestBid;const gross=(sell/buy-1)*100,fee=(([kA,kB])=>crossFeePct(settings,long.venueId,long===r.a?kA:kB)+crossFeePct(settings,short.venueId,short===r.a?kA:kB))(rowLegKinds(r)),slip=(L.buySlip||0)+(S.sellSlip||0),net=gross-fee;
+      const buy=L.buyVwap||L.bestAsk,sell=S.sellVwap||S.bestBid;const gross=(sell/buy-1)*100,fee=(([kA,kB])=>crossFeePct(settings,long.venueId,long===r.a?kA:kB)+crossFeePct(settings,short.venueId,short===r.a?kA:kB))(rowLegKinds(r)),slip=(L.buySlip||0)+(S.sellSlip||0),net=gross-2*fee;
       setState({loading:false,L,S,gross,fee,slip,net,filled:Math.min(L.filled||notional,S.filled||notional)});
     }).catch(e=>{if(!dead)setState({loading:false,error:e.message||'Помилка стакана'});});
     return()=>{dead=true;};
@@ -2567,7 +2567,7 @@ function CrossExecutionPanel({r,T,settings}){
     ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'VWAP / нога'),ce('b',{style:{color:T.text}},'$'+state.filled.toFixed(0))),
     ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'Gross execution'),ce('b',{style:{color:state.gross>0?T.pos:T.neg}},fpct(state.gross,4))),
     ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'Slippage'),ce('b',{style:{color:state.slip<=maxSlip?T.pos:T.neg}},fpct(state.slip,4))),
-    ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'Fees'),ce('b',{style:{color:T.neg}},fpct(state.fee,4))),
+    ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'Комісії вхід+вихід'),ce('b',{style:{color:T.neg}},fpct(2*state.fee,4))),
     ce('div',{style:{padding:6,background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:5}},ce('div',{style:{color:T.mt}},'NET EXEC'),ce('b',{style:{color:state.net>0?T.pos:T.neg}},fpct(state.net,4)))
     )
   );
@@ -2941,7 +2941,7 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
   const [sortKey,setSortKey]=useState('pct'),[sortDir,setSortDir]=useState('desc');
   const raw=useMemo(()=>rows.filter(r=>(!q||r.sym.includes(q.toUpperCase()))&&(venue==='all'||r.a?.venueId===venue||r.b?.venueId===venue)),[rows,q,venue]);
   const valFor=(r,k)=>{
-    if(k==='pct')return Number(r.execNet??r.netEdge??r.edge??-Infinity);
+    if(k==='pct')return Number(window.OkavoLook.rtNet(r)??r.edge??-Infinity);
     if(k==='edge')return Number(r.edge??-Infinity);
     if(k==='score')return Number(r.score??-Infinity);
     if(k==='volume')return Number(r.volume??-Infinity);
@@ -2958,7 +2958,7 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
   const detail=r=>[
       ce(CrossSpreadChart,{key:'chart',r,T,fs,accent,height:155,soundOn:!!settings?.soundOn,soundIdx:settings?.soundPerTab?.alerts!=null?settings.soundPerTab.alerts:9,thresh:threshCfg['cross:'+r.id],onThreshChange:p=>onThreshChange&&onThreshChange('cross:'+r.id,p)}),
       ce(CrossExecutionPanel,{key:'exec',r,T,settings}),
-      ce('div',{key:'facts',style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:5,marginTop:5}},[['State',crossOpportunityState(r,settings)],['Evidence',Number.isFinite(Number(r.bookAgeMs))?'BOOK CONFIRMED':'NO BOOK EVIDENCE'],['Reason',r.execReason||'—'],['Quote Age',r.quoteAgeMs!=null?(r.quoteAgeMs/1000).toFixed(2)+'s':'—'],['Book Age',r.bookAgeMs!=null?(r.bookAgeMs/1000).toFixed(2)+'s':'—'],['Depth',r.depthMax!=null?fusd(r.depthMax)+' / '+fusd(r.depthNotional||settings?.depthNotional):'—'],['Slippage',r.execSlip!=null?fpct(r.execSlip,4):'—'],['Fees',r.execFee!=null?fpct(r.execFee,4):'—'],['Age',r.dataAgeMs!=null?(r.dataAgeMs/1000).toFixed(2)+'s':'—']].map(([k,v])=>ce('div',{key:k,title:String(v),style:{padding:6,background:T.card,border:`.5px solid ${T.bdr}`,borderRadius:5,minWidth:0}},ce('div',{style:{fontSize:8,color:T.mt}},k),ce('div',{style:{fontSize:10,color:T.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:k==='Reason'?'normal':'nowrap'}},String(v)) ))),
+      ce('div',{key:'facts',style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:5,marginTop:5}},[['State',crossOpportunityState(r,settings)],['Evidence',Number.isFinite(Number(r.bookAgeMs))?'BOOK CONFIRMED':'NO BOOK EVIDENCE'],['Reason',r.execReason||'—'],['Quote Age',r.quoteAgeMs!=null?(r.quoteAgeMs/1000).toFixed(2)+'s':'—'],['Book Age',r.bookAgeMs!=null?(r.bookAgeMs/1000).toFixed(2)+'s':'—'],['Depth',r.depthMax!=null?fusd(r.depthMax)+' / '+fusd(r.depthNotional||settings?.depthNotional):'—'],['Slippage',r.execSlip!=null?fpct(r.execSlip,4):'—'],['Комісії вхід+вихід',r.execFee!=null?fpct(2*r.execFee,4):'—'],['Age',r.dataAgeMs!=null?(r.dataAgeMs/1000).toFixed(2)+'s':'—']].map(([k,v])=>ce('div',{key:k,title:String(v),style:{padding:6,background:T.card,border:`.5px solid ${T.bdr}`,borderRadius:5,minWidth:0}},ce('div',{style:{fontSize:8,color:T.mt}},k),ce('div',{style:{fontSize:10,color:T.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:k==='Reason'?'normal':'nowrap'}},String(v)) ))),
       ce('div',{key:'ai',style:{display:'flex',justifyContent:'flex-end',marginTop:5}},ce('button',{onClick:e=>{e.stopPropagation();onAskAI&&onAskAI(r);},style:{fontSize:10,padding:'4px 9px',cursor:'pointer',background:hexA(accent,.12),color:accent,border:`.5px solid ${accent}`,borderRadius:5}},'🤖 Розібрати цю звʼязку з AI')),
       ce(InlinePnL,{key:'pnl',r:crossPnlRow(r),T,fs,accent,onAddWatch,mode:calcModeFromType(kind),calcKind:kind,settings})
   ];
@@ -2969,7 +2969,7 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
       ce('td',{key:'#',style:{padding:'6px 7px',color:T.mt,fontSize:10}},'#'+(i+1)),
       ce('td',{key:'sym',style:{padding:'6px 7px',whiteSpace:'nowrap'}},ce('span',{onClick:e=>{e.stopPropagation();onTogglePin&&onTogglePin(r.full);},title:'Закріпити',style:{cursor:'pointer',opacity:pinned?.has(r.full)?1:.3,marginRight:4}},'📌'),ce('span',{style:{color:accent,fontFamily:'var(--font-mono)',fontWeight:800}},r.sym)),
       ce('td',{key:'link',style:{padding:'6px 7px',whiteSpace:'nowrap'}},ce(CrossVenuePair,{r,T,fs})),
-      ce('td',{key:'edge',title:r.execNet!=null?'Реальний VWAP після комісій':'Результат до execution validation',style:{padding:'6px 7px',textAlign:'right',fontWeight:800,color:r.execNet!=null?(r.execNet>0?T.pos:T.neg):T.mt,fontFamily:'var(--font-mono)'}},r.execNet!=null?fpct(r.execNet,4):(r.netEdge!=null?fpct(r.netEdge,4):fpct(r.edge,4)),r.execNet==null&&ce('div',{style:{fontSize:8,color:T.mt,fontWeight:600}},'EST'),r.execExpPnl!=null&&ce('div',{title:'Очікуваний результат після round-trip комісій та вартості виходу (спред+slippage), якщо спред зійдеться до 0',style:{fontSize:8,fontWeight:600,color:r.execExpPnl>0?T.pos:T.neg}},'≈PnL '+fpct(r.execExpPnl,3)),r.suspect&&ce('div',{title:'Стабільний величезний спред = ймовірна помилка мапінгу активу/розміру контракту',style:{fontSize:8,fontWeight:800,color:T.neg}},'⚠ MAPPING?')),
+      ce('td',{key:'edge',title:r.execNet!=null?'Реальний VWAP після комісій за відкриття й закриття':'Оцінка до перевірки стакана',style:{padding:'6px 7px',textAlign:'right',fontWeight:800,color:r.execNet!=null?(window.OkavoLook.rtNet(r)>0?T.pos:T.neg):T.mt,fontFamily:'var(--font-mono)'}},fpct(window.OkavoLook.rtNet(r)??r.edge,4),r.execNet==null&&ce('div',{style:{fontSize:8,color:T.mt,fontWeight:600}},'EST'),r.execExpPnl!=null&&ce('div',{title:'Очікуваний результат після round-trip комісій та вартості виходу (спред+slippage), якщо спред зійдеться до 0',style:{fontSize:8,fontWeight:600,color:r.execExpPnl>0?T.pos:T.neg}},'≈PnL '+fpct(r.execExpPnl,3)),r.suspect&&ce('div',{title:'Стабільний величезний спред = ймовірна помилка мапінгу активу/розміру контракту',style:{fontSize:8,fontWeight:800,color:T.neg}},'⚠ MAPPING?')),
       ce('td',{key:'state',title:r.execReason||'',style:{padding:'6px 7px',textAlign:'center',fontSize:9,fontWeight:800,color:r.execState==='EXECUTABLE'?T.pos:r.execState==='REJECT'||r.execState==='STALE'?T.neg:T.mt}},`${crossOpportunityState(r,settings)} · ${r.execState==='EXECUTABLE'?'EXEC':r.execState==='REJECT'?'REJECT':r.execState==='NO_BOOK'?'NO BOOK':r.execState==='NO_DEPTH'?'NO DEPTH':'EST'}`),
       ce('td',{key:'age',style:{padding:'6px 7px',textAlign:'right',fontSize:9,color:(r.dataAgeMs||0)>2000?T.neg:(r.dataAgeMs||0)>800?'#fb923c':T.pos}},r.dataAgeMs!=null?((r.dataAgeMs/1000).toFixed(1)+'s'):'—'),
       ce('td',{key:'persist',style:{padding:'6px 7px',textAlign:'right',fontSize:9,color:T.mt}},r.persistPct!=null?`${r.persistPct.toFixed(0)}% / ${(r.persistMs/1000).toFixed(0)}s`:'—'),
@@ -2985,7 +2985,7 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
     const HEAD={funding:['Де біржі платять по-різному','Купуєш на одній біржі, продаєш на іншій, отримуєш різницю ставок'],futures:['Де ф’ючерс дешевший','Купуєш дешевше, продаєш дорожче'],spot:['Де монета дешевша','Купуєш дешевше, продаєш дорожче'],basis:['Ф’ючерс проти споту','Різниця цін на одній біржі'],futuresSpot:['Ф’ючерс проти споту між біржами','Купуєш на одній біржі, продаєш на іншій']}[kind]||['Зв’язки',''];
     return ce('div',null,
       LOOK==='simple'&&ce('h1',{className:'ok-title'},HEAD[0]),
-      ce('p',{className:'ok-hint'},LOOK==='simple'?HEAD[1]+'. Долари з кожної 1000 $, комісію за вихід ще не враховано.':HEAD[1]+'. Комісію за вихід ще не враховано.'),
+      ce('p',{className:'ok-hint'},kind==='funding'?HEAD[1]+'. Ставки без комісій.':LOOK==='simple'?HEAD[1]+'. Долари з кожної 1000 $, комісії за вхід і вихід уже відняті.':HEAD[1]+'. Комісії за вхід і вихід уже відняті.'),
       ce('div',{className:'ok-tools'},
         ce('input',{placeholder:'Монета',value:q,onChange:e=>setQ(e.target.value),'aria-label':'Пошук монети'}),
         ce('select',{value:venue,onChange:e=>setVenue(e.target.value),'aria-label':'Біржа'},[ce('option',{key:'all',value:'all'},'Всі біржі'),...CROSS_VENUE_LIST.map(v=>ce('option',{key:v.id,value:v.id},v.name))]),
@@ -3004,13 +3004,13 @@ function CrossSignalsTab({rowsBy,T,fs,accent,onOpenWin,onCtxMenu,settings}){
   const groups=[['Фандінг','funding'],['Фʼючерс↔Фʼючерс','futures'],['Спот↔Спот','spot'],['Фʼючерс↔Спот','futuresSpot'],['Базис','basis']];
   const [sortKey,setSortKey]=useState('pct'),[sortDir,setSortDir]=useState('desc');
   const onSort=k=>{if(sortKey===k)setSortDir(d=>d==='asc'?'desc':'asc');else{setSortKey(k);setSortDir('desc');}};
-  const val=r=>sortKey==='score'?Number(r.score??-Infinity):sortKey==='volume'?Number(r.volume??-Infinity):Number(r.execNet??r.netEdge??r.edge??-Infinity);
+  const val=r=>sortKey==='score'?Number(r.score??-Infinity):sortKey==='volume'?Number(r.volume??-Infinity):Number(window.OkavoLook.rtNet(r)??r.edge??-Infinity);
   const arrow=k=>sortKey===k?(sortDir==='asc'?'↑':'↓'):'⇅';
   const modeFor=k=>calcModeFromType(k);
   const cards=groups.map(([lb,k])=>{
     const arr=(rowsBy[k]||[]).slice().sort((a,b)=>{const A=val(a),B=val(b);if(!isFinite(A)&&!isFinite(B))return 0;if(!isFinite(A))return 1;if(!isFinite(B))return -1;return sortDir==='asc'?A-B:B-A;}).slice(0,5);
     const items=arr.map((r,i)=>ce('div',{key:r.id,onClick:e=>{e.preventDefault();onOpenWin&&onOpenWin(r.full,modeFor(k),'spread',r);},onContextMenu:e=>{e.preventDefault();onCtxMenu&&onCtxMenu(r,{x:e.clientX,y:e.clientY});},title:'ЛКМ — Арбітражний графік · ПКМ — меню',style:{display:'grid',gridTemplateColumns:'24px 1fr auto',gap:5,padding:'6px 0',borderBottom:`0.5px solid ${T.bdr}`,fontSize:10,cursor:'pointer'}},
-      ce('span',{style:{color:T.mt}},'#'+(i+1)),ce('span',null,ce('b',{style:{color:accent}},r.sym),ce('div',{style:{fontSize:9,color:T.mt}},ce(CrossDir,{r,T,compact:true}))),ce('b',{style:{color:(r.execNet??r.edge)>0?T.pos:T.neg,fontFamily:'var(--font-mono)'}},fpct(r.execNet??r.edge,3))));
+      ce('span',{style:{color:T.mt}},'#'+(i+1)),ce('span',null,ce('b',{style:{color:accent}},r.sym),ce('div',{style:{fontSize:9,color:T.mt}},ce(CrossDir,{r,T,compact:true}))),ce('b',{style:{color:(window.OkavoLook.rtNet(r)??r.edge)>0?T.pos:T.neg,fontFamily:'var(--font-mono)'}},fpct(window.OkavoLook.rtNet(r)??r.edge,3))));
     return ce('div',{key:k,style:{background:T.card,border:`0.5px solid ${T.bdr}`,borderRadius:7,padding:9}},ce('div',{style:{display:'flex',alignItems:'center',gap:5,fontWeight:800,fontSize:11,marginBottom:6,color:accent}},ce('span',null,lb),ce('span',{style:{marginLeft:'auto',fontSize:8,color:T.mt}},'ЛКМ графік')),items.length?items:ce('div',{style:{fontSize:10,color:T.mt}},'Немає даних'));
   });
   return ce('div',null,

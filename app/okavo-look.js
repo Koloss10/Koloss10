@@ -87,12 +87,21 @@
     const x = num(side === 'buy' ? q.ask : q.bid);
     return x && x > 0 ? x : num(q.futMark) || num(q.last);
   };
+  /* результат після комісій за відкриття Й закриття. execNet і netEdge віднімають лише відкриття:
+     відбір і статус рахуються по них, а людині показуємо це число. */
+  function rtNet(r) {
+    const exec = num(r.execNet), net = num(r.netEdge), edge = num(r.edge);
+    if (exec !== null) return exec - (num(r.execFee) || 0);
+    return net !== null && edge !== null ? 2 * net - edge : null;
+  }
+
   function rowModel(r, kind, look) {
-    const exec = num(r.execNet), net = num(r.netEdge);
-    const main = exec !== null ? exec : net !== null ? net : num(r.edge);
+    const funding = kind === 'funding';
+    const exec = num(r.execNet), net = funding ? num(r.netEdge) : rtNet(r);
+    const main = funding && exec !== null ? exec : net !== null ? net : num(r.edge);
     const note = kind === 'funding' ? 'за 8 год, без комісій'
-      : exec !== null ? 'після комісії за вхід'
-        : net !== null ? 'оцінка, після комісії за вхід' : 'оцінка, без комісій';
+      : exec !== null ? 'після комісій за вхід і вихід'
+        : net !== null ? 'оцінка, після комісій за вхід і вихід' : 'оцінка, без комісій';
     const sure = kind === 'funding' || exec !== null;
     const long = r.longVenue || r.buyVenue || '—', short = r.shortVenue || r.sellVenue || '—';
     const sub = (venue, side) => {
@@ -243,7 +252,7 @@
 }
 `;
 
-  const api = { LOOKS, DEFAULT_LOOK, PALETTES, CSS, normalizeLook, stripEmoji, signed, rowModel, makeCe, icon, mark, Rows, BotSummary };
+  const api = { LOOKS, DEFAULT_LOOK, PALETTES, CSS, normalizeLook, stripEmoji, signed, rtNet, rowModel, makeCe, icon, mark, Rows, BotSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     root.OkavoLook = api;

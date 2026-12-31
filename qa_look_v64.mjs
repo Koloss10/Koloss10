@@ -16,10 +16,13 @@ ok(L.stripEmoji('Bot · 3') === 'Bot · 3', 'звичайний текст не 
 
 const quote = (venue, p) => ({ venue, bid: p - 1, ask: p + 1 });
 const fut = L.rowModel({ sym: 'BTC', edge: 0.4, netEdge: 0.3, execNet: null, longVenue: 'Bybit', shortVenue: 'Binance', a: quote('Binance', 200), b: quote('Bybit', 100) }, 'futures', 'mist');
-ok(fut.main === 0.3 && fut.value === '+0,30%' && !fut.sure && fut.tone === 'mu', 'оцінка не фарбується зеленим');
+ok(Math.abs(fut.main - 0.2) < 1e-9 && fut.value === '+0,20%' && !fut.sure && fut.tone === 'mu', 'оцінка: комісія за вхід і вихід, не фарбується зеленим');
 ok(fut.from.venue === 'Bybit' && fut.from.sub === '101,00' && fut.to.venue === 'Binance' && fut.to.sub === '199,00', 'купівля за ask, продаж за bid');
-const ex = L.rowModel({ sym: 'BTC', edge: 0.4, netEdge: 0.3, execNet: -0.1, buyVenue: 'OKX', sellVenue: 'MEXC', a: quote('OKX', 10), b: quote('MEXC', 11) }, 'spot', 'simple');
-ok(ex.main === -0.1 && ex.value === '−1,00 $' && ex.tone === 'dn', 'те саме число, що в таблиці, у доларах з 1000 $');
+const ex = L.rowModel({ sym: 'BTC', edge: 0.4, netEdge: 0.3, execNet: -0.1, execFee: 0.2, buyVenue: 'OKX', sellVenue: 'MEXC', a: quote('OKX', 10), b: quote('MEXC', 11) }, 'spot', 'simple');
+ok(Math.abs(ex.main + 0.3) < 1e-9 && ex.value === '−3,00 $' && ex.tone === 'dn', 'те саме число, що в таблиці, у доларах з 1000 $');
+// приклад з перевірки 31.12: у таблиці було +0,04 %, насправді −0,07 %
+ok(Math.abs(L.rtNet({ execNet: 0.04, execFee: 0.11 }) + 0.07) < 1e-9, 'від результату віднімається і комісія за вихід');
+ok(L.rtNet({ edge: 0.4 }) === null, 'без комісій нема з чого віднімати');
 const fr = L.rowModel({ sym: 'SOL', edge: 0.081, execNet: null, fa: 0.036, fb: -0.045, longVenue: 'Bybit', shortVenue: 'Binance' }, 'funding', 'mist');
 ok(fr.from.sub === '−0,045%' && fr.to.sub === '+0,036%' && fr.value === '+0,081%', 'ставки фандингу на своїх боках');
 ok(L.rowModel({ sym: 'X' }, 'spot', 'mist').value === '—', 'без даних прочерк');
