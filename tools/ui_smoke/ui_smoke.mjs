@@ -29,7 +29,9 @@ function exchange(url){tick++;reqSeen.add(url.replace(/https?:\/\//,'').replace(
   unmatched.add(url.replace(/\?.*/,'').replace(/https?:\/\//,'').slice(0,90));return new Response('{}',{status:404});
 }
 const errors=[],warnings=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push('jsdomError: '+String(e.message||e).slice(0,200)));vc.on('error',(...a)=>errors.push('console.error: '+a.join(' ').slice(0,200)));
-const dom=await JSDOM.fromURL(B+'/?build=v60.1',{runScripts:'dangerously',resources:new RL(),pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+// основні перевірки йдуть на «Старому» вигляді (таблиці й теми); нові вигляди перевіряються окремо в кінці
+const openApp=look=>JSDOM.fromURL(B+'/?build=v60.1',{runScripts:'dangerously',resources:new RL(),pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+  w.localStorage.setItem('csp_v9_look',JSON.stringify(look));
   w.fetch=(url,o)=>{url=String(url);if(url.endsWith('/api/bot/tick')){return fetch(B+url.replace(B,''),o).then(async r=>{const c=r.clone();try{const j=await c.json();const body=JSON.parse(o.body);tickLog.n++;tickLog.lastRows=body.rows.length;tickLog.feed=body.feedHealthy;for(const [k,v] of Object.entries(j.skipped||{}))tickLog.skipped[k]=(tickLog.skipped[k]||0)+v;if(body.rows[0])tickLog.sample=body.rows.filter(x=>x.execState==='EXECUTABLE')[0]||body.rows[0];}catch(_){}return r;});}return url.startsWith(B)||url.startsWith('/')?fetch(url.startsWith('/')?B+url:url,o):Promise.resolve(exchange(url));};
   w.WebSocket=class{constructor(){setTimeout(()=>this.onerror&&this.onerror(new Error('ws disabled')),50);}send(){}close(){}addEventListener(){}removeEventListener(){}};
   w.matchMedia=w.matchMedia||(()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}}));
@@ -39,6 +41,7 @@ const dom=await JSDOM.fromURL(B+'/?build=v60.1',{runScripts:'dangerously',resour
   w.addEventListener('unhandledrejection',e=>errors.push('unhandledrejection: '+String(e.reason?.message||e.reason).slice(0,200)));
   w.scrollTo=()=>{};w.Audio=class{play(){return Promise.resolve()}pause(){}};w.AudioContext=class{createOscillator(){return {connect(){},start(){},stop(){},frequency:{value:0}}}createGain(){return {connect(){},gain:{value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}}}}};
 }});
+const dom=await openApp('classic');
 const w=dom.window,doc=w.document;const result={};
 await sleep(1500); result.splashShownFirst=!!doc.querySelector('.csp-splash-card')||'gone-before-check';
 await sleep(9000); result.splashGoneAfterLoad=!doc.querySelector('.csp-splash-card');
@@ -81,6 +84,18 @@ const names=['Midnight Gold','Emerald Ledger','Navy Prism','Aqua Circuit','Mono 
 const themeBtns=[...doc.querySelectorAll('button')].filter(b=>names.some(n=>b.textContent.includes(n))&&b.textContent.length<40);result.themeButtonsFound=themeBtns.length;let themed=0;const bgs=new Set();
 for(const b of themeBtns.slice(0,20)){const before=errors.length;b.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(250);bgs.add(w.getComputedStyle(doc.body).backgroundColor+'|'+(doc.querySelector('[style*="background"]')?.style.background||'').slice(0,20));if(errors.length>before)result.themeSwitchError=b.textContent;else themed++;}
 result.themesSwitchedWithoutError=themed;
+result.lookButtons=[...doc.querySelectorAll('.ok-looks button')].length;
+// нові вигляди: сторінка відкривається, є зв'язки, нижнє меню і паперовий бот
+result.looks={};
+for(const look of ['mist','clean','simple']){
+  const before=errors.length,d2=await openApp(look),w2=d2.window,d=w2.document;await sleep(9000);
+  const click=async el=>{el&&el.dispatchEvent(new w2.MouseEvent('click',{bubbles:true}));await sleep(900);};
+  const r={rows:d.querySelectorAll(look==='clean'?'table tbody tr':'.ok-row').length,menu:d.querySelectorAll('.csp-side-rail .csp-side-btn').length,app:d.querySelector('.csp-app')?.className};
+  if(look!=='clean'){await click(d.querySelector('.ok-row-main'));r.detail=!!d.querySelector('.ok-detail');}
+  await click(d.querySelector('.csp-side-btn[title="Бот"]'));
+  r.bot=look==='clean'?/PAPER ONLY/.test(d.body.textContent):!!d.querySelector('.ok-bot .ok-btn');
+  r.errors=errors.length-before;result.looks[look]=r;w2.close();
+}
 result.unmatchedUrls=[...unmatched].slice(0,12);result.errors=[...new Set(errors)].slice(0,12);result.errorCount=errors.length;result.serverStderr=srvErr.trim().slice(0,300)||'(clean)';
 
 const fails=[];const A=(c,m)=>{if(!c)fails.push(m);};
@@ -93,6 +108,8 @@ A(result.bot.closed>=1,'bot never traded');A(!('OPPORTUNITY_GONE' in result.bot.
 A(result.bot.sampleClosed.every(p=>p.valuation==='MARKED'&&p.pnlUsd>0),'closed positions not marked/profitable on converged market');
 A(new Set(result.bot.sampleClosed.map(p=>p.sym)).size===result.bot.sampleClosed.length,'duplicate symbol exposure');
 A(result.themeButtonsFound>=10&&result.themesSwitchedWithoutError===result.themeButtonsFound&&!result.themeSwitchError,'theme switching problem');
+A(result.lookButtons===4,'look switcher missing');
+A(Object.entries(result.looks).every(([k,r])=>r.rows>0&&r.menu>=5&&r.bot&&r.errors===0&&(k==='clean'||r.detail)),'new look broken: '+JSON.stringify(result.looks));
 result.failures=fails;
 w.close();srv.kill('SIGTERM');
 console.log(JSON.stringify({...result,unmatchedUrls:undefined,reqLog:undefined,buttonsAfterSettings:undefined,railTitles:undefined},null,1));console.log(fails.length?'UI SMOKE: FAIL\n'+fails.join('\n'):'UI SMOKE: PASS');process.exit(fails.length?1:0);

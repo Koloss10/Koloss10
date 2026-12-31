@@ -31,7 +31,7 @@ const BUILD_ID='v63.0-20261226-app-install';
 const TRANSCRIBE_MODEL=process.env.OPENAI_TRANSCRIBE_MODEL||'gpt-4o-mini-transcribe';
 const HTML_CANDIDATES=['crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html'];
 const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js','supabase.js']);
-const APP_FILES=new Set(['okavo-auth.js']);
+const APP_FILES=new Set(['okavo-auth.js','okavo-fonts.js','okavo-look.js']);
 // опис програми й значки (встановлення як програми з браузера)
 const PWA_FILES=Object.freeze({'manifest.webmanifest':'application/manifest+json; charset=utf-8','icon.svg':'image/svg+xml','icon-192.png':'image/png','icon-512.png':'image/png'});
 const HTML=HTML_CANDIDATES.map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));

@@ -5,9 +5,9 @@ import { buildPolicy, HTML_FILE } from './csp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PAGE_FILES = Object.freeze([
-  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'app/okavo-auth.js',
+  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'app/okavo-auth.js', 'app/okavo-fonts.js', 'app/okavo-look.js',
   'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'vendor/chart.umd.js', 'vendor/supabase.js',
-  'vendor/LICENSE-react.txt', 'vendor/LICENSE-react-dom.txt', 'vendor/LICENSE-chart.js.md', 'vendor/LICENSE-supabase-js.txt',
+  'vendor/LICENSE-react.txt', 'vendor/LICENSE-react-dom.txt', 'vendor/LICENSE-chart.js.md', 'vendor/LICENSE-supabase-js.txt', 'vendor/LICENSE-fonts.txt',
 ]);
 
 export function buildPages(out = path.join(ROOT, '_site')) {
