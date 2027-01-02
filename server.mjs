@@ -31,7 +31,7 @@ const BUILD_ID='v63.0-20261226-app-install';
 const TRANSCRIBE_MODEL=process.env.OPENAI_TRANSCRIBE_MODEL||'gpt-4o-mini-transcribe';
 const HTML_CANDIDATES=['crypto_screener_v59_GLOBAL_ARBITRAGE_ENGINE.html'];
 const VENDOR_FILES=new Set(['react.production.min.js','react-dom.production.min.js','chart.umd.js','supabase.js']);
-const APP_FILES=new Set(['okavo-auth.js','okavo-fonts.js','okavo-look.js']);
+const APP_FILES=new Set(['okavo-auth.js','okavo-carry.js','okavo-fonts.js','okavo-look.js']);
 // опис програми й значки (встановлення як програми з браузера)
 const PWA_FILES=Object.freeze({'manifest.webmanifest':'application/manifest+json; charset=utf-8','icon.svg':'image/svg+xml','icon-192.png':'image/png','icon-512.png':'image/png'});
 const HTML=HTML_CANDIDATES.map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));
@@ -686,7 +686,7 @@ async function chartKlines(urlObj){
 const PUBLIC_PROXY_RULES=Object.freeze({
   'api.binance.com':/^\/api\/v3\/(klines|depth|ticker)/,'fapi.binance.com':/^\/fapi\/v1\/(klines|depth|ticker|premiumIndex)/,
   'api.bybit.com':/^\/v5\/market\//,'www.okx.com':/^\/api\/v5\/(market|public)\//,'api.bitget.com':/^\/api\/v[23]\/(market|mix\/market|spot\/market)\//,
-  'api.gateio.ws':/^\/api\/v4\/(spot|futures\/usdt)\/(candlesticks|order_book|tickers|contracts)/,'fx-api.gateio.ws':/^\/api\/v4\/futures\/usdt\/(candlesticks|order_book|tickers|contracts)/,
+  'api.gateio.ws':/^\/api\/v4\/(spot|futures\/usdt)\/(candlesticks|order_book|tickers|contracts|funding_rate)/,'fx-api.gateio.ws':/^\/api\/v4\/futures\/usdt\/(candlesticks|order_book|tickers|contracts)/,
   'api.gateeu.com':/^\/api\/v4\/spot\/(candlesticks|order_book|tickers)/
 });
 function publicProxyTarget(raw){let u;try{u=new URL(String(raw||''));}catch{return null;}if(u.protocol!=='https:'||u.username||u.password||u.port)return null;const rule=PUBLIC_PROXY_RULES[u.hostname];return rule&&rule.test(u.pathname)?u.toString():null;}

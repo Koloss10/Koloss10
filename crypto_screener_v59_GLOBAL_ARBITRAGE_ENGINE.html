@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-olBP1m7DRG9wuKUuGTjvFRcdhYfC6Lgy4ZsubldxXO4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gZXYGm19lhp+HnNqERBMf1nSz5Bs/BWjJxtRH2+fPHo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.binance.com https://fapi.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://api.bybit.com wss://stream.bybit.com https://www.okx.com wss://ws.okx.com:8443 https://api.bitget.com wss://ws.bitget.com https://api.gateio.ws https://fx-api.gateio.ws https://api.gateeu.com wss://api.gateio.ws wss://fx-ws.gateio.ws https://api.telegram.org https://discord.com https://discordapp.com https://krmnaypaitruhqgaxkfw.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>Okavo Bridge — арбітражний скрінер</title>
@@ -187,6 +187,7 @@
 <script src="app/okavo-auth.js"></script>
 <script src="app/okavo-fonts.js"></script>
 <script src="app/okavo-look.js"></script>
+<script src="app/okavo-carry.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════════
    ⬡ OKAVO BRIDGE (раніше Crypto Screener PRO) · GLOBAL ARBITRAGE ENGINE
@@ -3000,6 +3001,20 @@ function CrossLinksTab({rows,T,fs,accent,kind,onOpenWin,onAddWatch,onCtxMenu,pin
     ce('div',{style:{overflowX:'auto'}},ce('table',{style:{width:'100%',borderCollapse:'collapse',minWidth:760}},ce('thead',null,ce('tr',null,...headers.map(([x,k])=>ce('th',{key:x,style:{padding:'5px 7px',textAlign:x==='Монета'||x==='Зв\'язка'?'left':'right',fontSize:`${fs-1}px`,fontWeight:600,color:k===sortKey?accent:T.mt,borderBottom:`0.5px solid ${T.bdr}`,whiteSpace:'nowrap',background:T.card,cursor:k?'pointer':'default'},onClick:k?()=>onSort(k):undefined},x+(k?' '+arrow(k):''))))),ce('tbody',null,body))));
 }
 
+// Фандинг: різниця ставок між біржами або «монета + Short» на одній біржі (app/okavo-carry.js)
+const CARRY_STORAGE={get:()=>LS.get('carry',null),set:v=>LS.set('carry',v)};
+async function carryGetJSON(url,venueId){
+  try{return await jget(url,10000);}
+  catch(e){if(!LOCAL_SERVER||venueId==='binance'||venueId==='bybit')throw e;return jget(location.origin+'/api/public?url='+encodeURIComponent(url),12000);}
+}
+function FundingTab({crossData,...p}){
+  const [mode,setMode]=usePersist('fundingMode','links');
+  const btn=(id,lb)=>ce('button',{key:id,type:'button','aria-pressed':mode===id,className:mode===id?'on':'',onClick:()=>setMode(id)},lb);
+  return ce('div',null,
+    ce('div',{className:'okc-mode',role:'group','aria-label':'Вид фандингу'},btn('links','Між біржами'),btn('carry','Монета + Short')),
+    mode==='carry'?ce(window.OkavoCarry.Panel,{React,data:crossData,feeOf:(v,k)=>crossFeePct(p.settings,v,k),getJSON:carryGetJSON,storage:CARRY_STORAGE}):ce(CrossLinksTab,p));
+}
+
 function CrossSignalsTab({rowsBy,T,fs,accent,onOpenWin,onCtxMenu,settings}){
   const groups=[['Фандінг','funding'],['Фʼючерс↔Фʼючерс','futures'],['Спот↔Спот','spot'],['Фʼючерс↔Спот','futuresSpot'],['Базис','basis']];
   const [sortKey,setSortKey]=useState('pct'),[sortDir,setSortDir]=useState('desc');
@@ -4489,7 +4504,7 @@ function App(){
     view==='profile'?ce(ProfileView,{profile,setProfile,alConf,setAlConf,settings,setSettings,theme,setTheme,fs,setFs,T,accent,sysDark,wl,wins,onResetAll:resetAll,onOpenModule:(id)=>{setView('main');setTab(id);},onLogout:()=>{if(window.OkavoAuth)window.OkavoAuth.signOut();}}):
     load?ce('div',{style:{textAlign:'center',color:T.mt,padding:'40px',fontSize:'13px'}},'⬡ Підключення…'):
     ce('div',null,
-      tab==='funding'&&ce(CrossLinksTab,{rows:crossRows.funding,T,fs,accent,kind:'funding',onOpenWin:openWin,onAddWatch:addWatch,onCtxMenu:(r,pos)=>setCtxMenu({r,pos}),pinned,onTogglePin:togglePin,settings,threshCfg,onThreshChange,allDraw,setAllDraw,onAskAI:r=>{setAiContext(r);setAiOpen(true);},note:'Фандінг будується між усіма підключеними фʼючерсними біржами. Ставки приводяться до 8-годинного еквівалента; інтервал береться з метаданих біржі, де він доступний. Пари з невалідним стаканом або явно несумісною ціною відсіюються.'}),
+      tab==='funding'&&ce(FundingTab,{crossData,rows:crossRows.funding,T,fs,accent,kind:'funding',onOpenWin:openWin,onAddWatch:addWatch,onCtxMenu:(r,pos)=>setCtxMenu({r,pos}),pinned,onTogglePin:togglePin,settings,threshCfg,onThreshChange,allDraw,setAllDraw,onAskAI:r=>{setAiContext(r);setAiOpen(true);},note:'Фандінг будується між усіма підключеними фʼючерсними біржами. Ставки приводяться до 8-годинного еквівалента; інтервал береться з метаданих біржі, де він доступний. Пари з невалідним стаканом або явно несумісною ціною відсіюються.'}),
       tab==='basis'&&ce(CrossLinksTab,{rows:crossRows.basis,T,fs,accent,kind:'basis',onOpenWin:openWin,onAddWatch:addWatch,onCtxMenu:(r,pos)=>setCtxMenu({r,pos}),pinned,onTogglePin:togglePin,settings,threshCfg,onThreshChange,allDraw,setAllDraw,onAskAI:r=>{setAiContext(r);setAiOpen(true);},note:'Базис для кожної підключеної біржі: її фʼючерс проти її споту. ТОП-20 показує найбільші за модулем розбіжності та напрям cash-and-carry.'}),
       tab==='spot'&&ce(CrossLinksTab,{rows:crossRows.spot,T,fs,accent,kind:'spot',onOpenWin:openWin,onAddWatch:addWatch,onCtxMenu:(r,pos)=>setCtxMenu({r,pos}),pinned,onTogglePin:togglePin,settings,threshCfg,onThreshChange,allDraw,setAllDraw,onAskAI:r=>{setAiContext(r);setAiOpen(true);},note:'Spot↔Spot між будь-якими двома підключеними біржами. Edge рахується через executable Bid/Ask: купівля по Ask дешевшої ноги та продаж по Bid дорожчої.'}),
       tab==='futures'&&ce(CrossLinksTab,{rows:crossRows.futures,T,fs,accent,kind:'futures',onOpenWin:openWin,onAddWatch:addWatch,onCtxMenu:(r,pos)=>setCtxMenu({r,pos}),pinned,onTogglePin:togglePin,settings,threshCfg,onThreshChange,allDraw,setAllDraw,onAskAI:r=>{setAiContext(r);setAiOpen(true);},note:'Futures↔Futures між усіма підключеними біржами. ТОП-20 автоматично вибирає найкращі executable links у двох напрямках.'}),

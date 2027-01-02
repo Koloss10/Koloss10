@@ -20,6 +20,7 @@ function exchange(url){tick++;reqSeen.add(url.replace(/https?:\/\//,'').replace(
   if(url.includes('api.binance.com/api/v3/ticker/price'))return J(SYMS.map((x,i)=>({symbol:x.s,price:String(x.p)})));
   if(url.includes('fapi/v1/premiumIndex'))return J(SYMS.map((x,i)=>({symbol:x.s,markPrice:String(x.p),lastFundingRate:String((i%7-3)*0.0001),nextFundingTime:Date.now()+3600e3})));
   if(url.includes('fapi/v1/ticker/24hr'))return J(SYMS.map(x=>({symbol:x.s,quoteVolume:'90000000'})));
+  if(url.includes('fapi/v1/fundingRate?'))return J(Array.from({length:100},(_,i)=>({fundingTime:Date.now()-(100-i)*288e5,fundingRate:'0.0001'})));
   if(url.includes('fapi/v1/fundingInfo'))return J([{symbol:'C1USDT',fundingIntervalHours:4},{symbol:'C2USDT',fundingIntervalHours:1}]);
   if(url.includes('fapi/v1/ticker/bookTicker'))return J(SYMS.map((x,i)=>({symbol:x.s,bidPrice:String(x.p*.99995),askPrice:String(x.p*1.00005)})));
   if(url.includes('api.binance.com/api/v3/ticker/bookTicker'))return J(SYMS.map(x=>({symbol:x.s,bidPrice:String(x.p*.9999),askPrice:String(x.p*1.0001)})));
@@ -92,6 +93,9 @@ for(const look of ['mist','clean','simple']){
   const click=async el=>{el&&el.dispatchEvent(new w2.MouseEvent('click',{bubbles:true}));await sleep(900);};
   const r={rows:d.querySelectorAll(look==='clean'?'table tbody tr':'.ok-row').length,menu:d.querySelectorAll('.csp-side-rail .csp-side-btn').length,app:d.querySelector('.csp-app')?.className};
   if(look!=='clean'){await click(d.querySelector('.ok-row-main'));r.detail=!!d.querySelector('.ok-detail');}
+  {const b=[...d.querySelectorAll('.okc-mode button')].find(x=>/Монета \+ Short/.test(x.textContent));await click(b);await sleep(1500);
+   r.carry=d.querySelectorAll('.okc .ok-row').length;r.carryHist=[...d.querySelectorAll('.okc .ok-note')].filter(x=>/у середньому за 30 дн/.test(x.textContent)).length;
+   await click(d.querySelector('.okc .ok-row-main'));r.carryDetail=/Витрати окупляться/.test(d.querySelector('.okc .ok-detail')?.textContent||'');}
   await click(d.querySelector('.csp-side-btn[title="Бот"]'));
   r.bot=look==='clean'?/PAPER ONLY/.test(d.body.textContent):!!d.querySelector('.ok-bot .ok-btn');
   r.errors=errors.length-before;result.looks[look]=r;w2.close();
@@ -109,7 +113,7 @@ A(result.bot.sampleClosed.every(p=>p.valuation==='MARKED'&&p.pnlUsd>0),'closed p
 A(new Set(result.bot.sampleClosed.map(p=>p.sym)).size===result.bot.sampleClosed.length,'duplicate symbol exposure');
 A(result.themeButtonsFound>=10&&result.themesSwitchedWithoutError===result.themeButtonsFound&&!result.themeSwitchError,'theme switching problem');
 A(result.lookButtons===4,'look switcher missing');
-A(Object.entries(result.looks).every(([k,r])=>r.rows>0&&r.menu>=5&&r.bot&&r.errors===0&&(k==='clean'||r.detail)),'new look broken: '+JSON.stringify(result.looks));
+A(Object.entries(result.looks).every(([k,r])=>r.rows>0&&r.menu>=5&&r.bot&&r.errors===0&&r.carry>0&&r.carryHist>0&&r.carryDetail&&(k==='clean'||r.detail)),'new look broken: '+JSON.stringify(result.looks));
 result.failures=fails;
 w.close();srv.kill('SIGTERM');
 console.log(JSON.stringify({...result,unmatchedUrls:undefined,reqLog:undefined,buttonsAfterSettings:undefined,railTitles:undefined},null,1));console.log(fails.length?'UI SMOKE: FAIL\n'+fails.join('\n'):'UI SMOKE: PASS');process.exit(fails.length?1:0);
